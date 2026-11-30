@@ -279,7 +279,7 @@ def test_callme_dials_visitor_from_their_wizard_number(client, monkeypatch):
     assert "/agents/workshop/complete" in params["url"]
 
 
-# --- anonymous relay handlers are session-scoped on the shared house space --
+# --- anonymous relay handlers are ONE shared handler per step on the house space --
 
 def _patch_handler_layer(monkeypatch):
     from swx import provision
@@ -301,15 +301,31 @@ def _patch_handler_layer(monkeypatch):
     return calls
 
 
-def test_anonymous_relay_handler_is_session_scoped(client, monkeypatch):
-    """One shared house handler would be repointed by whichever anonymous
-    visitor minted last, cross-wiring event streams between sessions."""
+def test_anonymous_relay_handler_is_shared_and_sessionless(client, monkeypatch):
+    """Per-session handlers were never deleted, so the house space grew one
+    resource per visitor per step, each URL holding that visitor's session
+    cookie value. The shared handler's URL must carry no session at all: the
+    browser dial's userVariables carry it, and a constant URL is what stops
+    one visitor's mint from repointing another's call."""
     _house(client)
     calls = _patch_handler_layer(monkeypatch)
     assert client.get("/api/relay/config?route=hello").status_code == 200
     sid = client.cookies["sw_session"]
-    assert calls["name"] == f"showcase-workshop-hello-{sid[:8]}"
-    assert f"sid={sid}" in calls["target_url"]
+    assert calls["name"] == "showcase-workshop-hello"
+    assert "sid=" not in calls["target_url"]
+    assert sid not in calls["target_url"]
+
+
+def test_anonymous_relay_handler_url_is_identical_across_sessions(client, monkeypatch):
+    """Two visitors minting the same step must produce the same name and URL,
+    or the second mint would repoint the first visitor's live handler."""
+    _house(client)
+    calls = _patch_handler_layer(monkeypatch)
+    assert client.get("/api/relay/config?route=hello").status_code == 200
+    first = (calls["name"], calls["target_url"])
+    client.cookies.clear()
+    assert client.get("/api/relay/config?route=hello").status_code == 200
+    assert (calls["name"], calls["target_url"]) == first
 
 
 def test_connected_relay_handler_keeps_stable_name(client, monkeypatch):
@@ -318,6 +334,9 @@ def test_connected_relay_handler_keeps_stable_name(client, monkeypatch):
     calls = _patch_handler_layer(monkeypatch)
     assert client.get("/api/relay/config?route=hello").status_code == 200
     assert calls["name"] == "showcase-workshop-hello"
+    # The visitor's own space keeps ?sid=: the number wizard routes a phone
+    # number to this handler, and a PSTN call carries no userVariables.
+    assert f"sid={client.cookies['sw_session']}" in calls["target_url"]
 
 
 # --- the dial strip never offers a login as the way to call in -----------

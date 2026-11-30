@@ -299,23 +299,36 @@ def ensure_workshop_handler(creds: dict, slug: str, settings, session_id: str,
     `complete` slug, matching the workshop's own grand-finale video call.
 
     shared_space: on the app's HOUSE space many anonymous sessions coexist,
-    and one shared handler would be repointed to whichever visitor minted
-    last — cross-wiring their event streams. Scope the handler name per
-    session there; a visitor's own space keeps the stable name.
+    so the handler there is ONE per step, shared by every visitor, and its URL
+    carries no session at all. The browser dial already sends the session as
+    userVariables.showcase_session_id (workshop.html voice orb, call-widget.js,
+    help-call.js), which WorkshopStampMixin.on_swml_request falls back to when
+    the URL has no ?sid=. A constant URL means a mint never repoints it, so
+    concurrent visitors cannot cross-wire each other's event streams.
+
+    WHY not one handler per session (the old shape, showcase-workshop-hello-
+    {sid[:8]}?sid={sid}): nothing ever deleted them, so the house space grew
+    one resource per visitor per step, every mint's _iter_webhooks walk grew
+    with it, and each URL stored a visitor's full session cookie value on the
+    space indefinitely. scripts/prune_workshop_handlers.py removes those.
+
+    A visitor's OWN space keeps the stable name AND the ?sid= query: the
+    number wizard (routes/workshop_setup.py) routes a phone number to this
+    same handler, and a PSTN call has no userVariables to carry the session.
     """
     client = client_for(creds)
-    scope = f"-{session_id[:8]}" if shared_space else ""
-    name = handler_name(f"workshop-{slug}{scope}")
-    target_url = authed_url(settings, f"/agents/workshop/{slug}") + f"?sid={session_id}"
+    name = handler_name(f"workshop-{slug}")
+    target_url = authed_url(settings, f"/agents/workshop/{slug}")
+    if not shared_space:
+        target_url += f"?sid={session_id}"
     # The video channel is now its own agent and its own resource, so the
     # video preference follows the slug that actually carries video. Matching
     # on "complete" would silently stop preferring video the moment the browser
     # started dialling "complete-video", handing it ?channel=audio again and
     # re-blacking the avatar this function's docstring exists to explain.
     prefer_video = slug.endswith("-video")
-    # Session-scoped names on the house space are effectively private to one
-    # visitor, but a visitor's OWN space keeps the stable name — and that one
-    # is as stealable as any showcase handler.
+    # Both the shared house handler and a visitor's own-space handler are
+    # stable names, so both are as stealable as any showcase handler.
     return _ensure_handler_with_client(
         client, name, target_url, prefer_video,
         allow_repoint=settings.stable_public_host)
@@ -328,9 +341,9 @@ def workshop_line_name(slug: str) -> str:
     """Resource name for a step's dedicated inbound PSTN line.
 
     Deliberately NOT the same resource as the browser-call handler. Browser
-    calls mint per-session handlers on the house space
-    (showcase-workshop-hello-a1b2c3d4) and repoint them freely; a dedicated
-    line must survive every one of those mints untouched. A distinct name is
+    calls find-or-create showcase-workshop-hello on every mint, and on a
+    visitor's own space repoint it to their ?sid=; a dedicated line must
+    survive every one of those mints untouched. A distinct name is
     what guarantees that — no code path other than this one ever writes to it.
     """
     return handler_name(f"workshop-{slug}{WORKSHOP_LINE_SUFFIX}")
