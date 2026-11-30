@@ -1,0 +1,442 @@
+/* Admin console.
+   Builds on the tokens already defined at the top of styles.css -- this file
+   adds no colours of its own. Fuchsia is reserved for the single thing that
+   matters most on each page (live state, the claimed leaderboard, a failing
+   agent); everything else stays neutral so those reads at a glance. */
+
+.adm {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+}
+
+.adm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.adm-eyebrow {
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sw-fuchsia);
+  display: block;
+  margin-bottom: 0.4rem;
+}
+.adm-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--fg-default);
+  line-height: 1.15;
+}
+.adm-note { color: var(--fg-muted); margin-top: 0.4rem; max-width: 62ch; }
+
+/* ------------------------------------------------------------------ nav */
+.adm-nav {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 1.75rem;
+}
+.adm-tab {
+  padding: 0.6rem 0.95rem;
+  font-size: 14px;
+  color: var(--fg-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.adm-tab:hover { color: var(--fg-default); }
+.adm-tab.is-active {
+  color: var(--fg-default);
+  border-bottom-color: var(--sw-fuchsia);
+  font-weight: 600;
+}
+.adm-tab:focus-visible {
+  outline: 2px solid var(--sw-blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------- layout */
+.adm-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1rem;
+}
+.adm-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.adm-split {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 820px) { .adm-split { grid-template-columns: 1fr; } }
+
+.adm-h2 {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--fg-default);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.adm-h3 {
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin: 1.1rem 0 0.4rem;
+}
+.adm-sub { color: var(--fg-muted); font-size: 14px; margin-bottom: 0.75rem; }
+.adm-sub code {
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  background: var(--bg-raised);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.adm-empty { color: var(--fg-muted); font-size: 14px; padding: 0.5rem 0; }
+.adm-mono { font-family: var(--font-code); font-variant-numeric: tabular-nums; }
+.adm-dim { color: var(--fg-muted); }
+.adm-warn { color: var(--sw-gold); }
+.adm-accent { color: var(--sw-fuchsia); }
+.adm-right { text-align: right; }
+.adm-mt { margin-top: 1.4rem; }
+.adm-vh {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- stats */
+.adm-stat-strip { display: flex; gap: 1.75rem; flex-wrap: wrap; }
+.adm-stat { display: flex; flex-direction: column; }
+.adm-stat-n {
+  font-family: var(--font-heading);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--fg-default);
+}
+.adm-stat-n.is-live { color: var(--sw-fuchsia); }
+.adm-stat-l {
+  font-family: var(--font-code);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-top: 0.3rem;
+}
+
+/* ---------------------------------------------------------------- alarm */
+.adm-alarm {
+  border: 1px solid rgba(247, 42, 114, 0.45);
+  background: rgba(247, 42, 114, 0.07);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+}
+.adm-alarm-head {
+  display: flex; align-items: center; gap: 0.7rem;
+  flex-wrap: wrap; font-size: 14px;
+}
+.adm-alarm-tag {
+  font-family: var(--font-code);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--sw-fuchsia);
+}
+.adm-alarm-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.adm-alarm-list li { display: flex; gap: 0.75rem; font-size: 13.5px; flex-wrap: wrap; }
+
+/* What SignalWire said about this row, not what we inferred locally. Only a
+   confirmed-live call earns the alarm colour; a stale row is muted, because
+   treating it as urgent is what made the banner untrustworthy. */
+.adm-alarm-action {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-top: 0.9rem; padding-top: 0.9rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+.adm-status { margin-left: auto; font-size: 12px; }
+.adm-status-live { color: var(--sw-fuchsia); }
+.adm-status-ended,
+.adm-status-no-record { color: var(--fg-muted); }
+.adm-status-unknown { color: var(--fg-muted); font-style: italic; }
+
+/* --------------------------------------------------------------- tables */
+.adm-tablewrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.adm-table th {
+  text-align: left;
+  font-family: var(--font-code);
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--fg-muted);
+  padding: 0.5rem 0.6rem;
+  border-bottom: 2px solid var(--sw-fuchsia);
+  white-space: nowrap;
+}
+.adm-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--fg-secondary);
+  vertical-align: top;
+}
+.adm-table tbody tr:last-child td { border-bottom: 0; }
+.adm-table tbody tr:hover { background: var(--bg-raised); }
+.adm-table tr.is-ghost td, .adm-table tr.is-bad td { background: rgba(247, 42, 114, 0.05); }
+
+.adm-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--sw-fuchsia); margin-right: 0.5rem; vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm-dot { animation: adm-pulse 1.8s ease-in-out infinite; }
+}
+@keyframes adm-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ---------------------------------------------------------------- pills */
+.adm-pill {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 100px;
+  font-family: var(--font-code);
+  font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.adm-pill.is-ok { background: rgba(64, 224, 208, 0.14); color: var(--sw-turquoise); }
+.adm-pill.is-warn { background: rgba(255, 215, 0, 0.14); color: var(--sw-gold); }
+.adm-pill.is-bad { background: rgba(247, 42, 114, 0.16); color: var(--sw-fuchsia); }
+
+.adm-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.adm-checks li {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-size: 13.5px; flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------- funnel */
+.adm-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.adm-funnel-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.adm-funnel-label { font-weight: 600; color: var(--fg-default); font-size: 14.5px; }
+.adm-funnel-n { font-size: 15px; color: var(--fg-default); }
+.adm-funnel-track {
+  height: 22px; width: 100%;
+  background: var(--bg-raised);
+  border-radius: 4px; overflow: hidden; margin-top: 0.3rem;
+}
+.adm-funnel-bar { height: 100%; background: var(--sw-fuchsia); border-radius: 4px; min-width: 2px; }
+/* Later stages sit further from the accent so the eye reads the taper. */
+.adm-funnel li:nth-child(2) .adm-funnel-bar { background: rgba(247, 42, 114, 0.62); }
+.adm-funnel li:nth-child(3) .adm-funnel-bar { background: rgba(247, 42, 114, 0.42); }
+.adm-funnel li:nth-child(4) .adm-funnel-bar { background: rgba(247, 42, 114, 0.28); }
+.adm-drop {
+  font-size: 10.5px; color: var(--fg-subtle);
+  display: block; margin-top: 0.35rem;
+}
+
+.adm-board { list-style: none; margin: 0; padding: 0; }
+.adm-board li {
+  display: flex; justify-content: space-between;
+  padding: 0.45rem 0; font-size: 14px;
+  border-bottom: 1px solid var(--border-default);
+}
+.adm-board li:last-child { border-bottom: 0; }
+
+/* ---------------------------------------------------------------- fleet */
+.adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+.adm-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 0.85rem 0.95rem;
+}
+.adm-tile.is-cold { opacity: 0.62; }
+.adm-tile.is-bad { border-color: rgba(247, 42, 114, 0.45); }
+.adm-tile-top {
+  display: flex; justify-content: space-between;
+  align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem;
+}
+.adm-tile-top b { font-size: 14px; color: var(--fg-default); }
+.adm-tile-meta { font-size: 9.5px; letter-spacing: 0.08em; }
+.adm-tile-bar {
+  height: 4px; background: var(--bg-raised);
+  border-radius: 2px; overflow: hidden; margin: 0.6rem 0 0.5rem;
+}
+.adm-tile-fill { height: 100%; background: rgba(255, 255, 255, 0.28); }
+.adm-tile:first-child .adm-tile-fill { background: var(--sw-fuchsia); }
+.adm-tile-foot { display: flex; justify-content: space-between; align-items: baseline; }
+.adm-tile-n { font-size: 15px; font-weight: 700; color: var(--fg-default); }
+
+/* ----------------------------------------------------------------- tape */
+.adm-filters { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.adm-chip {
+  padding: 0.25rem 0.7rem;
+  border-radius: 100px;
+  border: 1px solid var(--border-default);
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.adm-chip:hover { color: var(--fg-default); }
+.adm-chip.is-active {
+  border-color: rgba(247, 42, 114, 0.5);
+  color: var(--sw-fuchsia);
+}
+
+.adm-tape { list-style: none; margin: 0; padding: 0; }
+.adm-tape-row { display: grid; grid-template-columns: auto 1fr; gap: 0 0.9rem; }
+.adm-tape-row time { font-size: 11px; padding-top: 0.55rem; white-space: nowrap; }
+.adm-tape-body {
+  border-left: 1px solid var(--border-default);
+  padding: 0.5rem 0 0.85rem 0.9rem;
+  position: relative;
+  font-size: 14px;
+}
+.adm-tape-body::before {
+  content: "";
+  position: absolute;
+  left: -3.5px; top: 0.85rem;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--fg-muted);
+}
+.adm-tape-body.tone-accent::before { background: var(--sw-fuchsia); width: 8px; height: 8px; left: -4.5px; }
+.adm-tape-body.tone-info::before { background: var(--sw-blue); }
+.adm-tape-sub { font-size: 10.5px; margin-top: 0.15rem; }
+
+/* -------------------------------------------------------------- calls */
+.adm-search { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+.adm-search input {
+  flex: 1; min-width: 0;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.adm-search input:focus-visible {
+  outline: 2px solid var(--sw-blue);
+  outline-offset: 1px;
+}
+.adm-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--fg-secondary);
+  padding: 0.45rem 0.8rem;
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+}
+.adm-btn:hover { background: rgba(255, 255, 255, 0.06); }
+.adm-btn.is-primary { background: var(--sw-blue); border-color: var(--sw-blue); color: #fff; font-weight: 600; }
+.adm-btn.is-primary:hover { background: #0342cf; }
+.adm-btn[disabled] { opacity: 0.55; cursor: default; }
+.adm-btn:focus-visible { outline: 2px solid var(--sw-blue); outline-offset: 2px; }
+
+.adm-list-pane { max-height: 74vh; overflow-y: auto; }
+.adm-calls { list-style: none; margin: 0; padding: 0; }
+.adm-call {
+  display: block;
+  padding: 0.55rem 0.6rem;
+  border-radius: 7px;
+  text-decoration: none;
+  color: var(--fg-secondary);
+  border-left: 2px solid transparent;
+}
+.adm-call:hover { background: var(--bg-raised); }
+.adm-call.is-active { background: var(--bg-raised); border-left-color: var(--sw-fuchsia); }
+.adm-call:focus-visible { outline: 2px solid var(--sw-blue); outline-offset: -2px; }
+.adm-call-top { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 13.5px; }
+.adm-call-sum {
+  display: block;
+  font-size: 12px;
+  color: var(--fg-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-top: 0.1rem;
+}
+
+.adm-detail-head {
+  display: flex; justify-content: space-between;
+  align-items: baseline; gap: 1rem; flex-wrap: wrap;
+}
+/* Envelope strip above the summary: who placed the call, and the ids needed
+   to find it again. Wraps into as many columns as the pane allows. */
+.adm-meta {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem;
+  margin: 0 0 0.35rem; padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+.adm-meta-item { min-width: 0; }
+.adm-meta dt {
+  color: var(--fg-muted); font-size: 11px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.adm-meta dd {
+  margin: 0.15rem 0 0; color: var(--fg-default);
+  font-size: 12.5px; overflow-wrap: anywhere;
+}
+.adm-summary { color: var(--fg-secondary); font-size: 14.5px; max-width: 68ch; }
+.adm-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1.2rem;
+  font-size: 13px;
+  margin: 0;
+}
+.adm-fields dt { color: var(--fg-muted); }
+.adm-fields dd { margin: 0; color: var(--fg-default); overflow-wrap: anywhere; }
+.adm-raw { margin-top: 1.2rem; }
+.adm-raw summary {
+  cursor: pointer;
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.adm-pre {
+  background: #1e1e1f;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 0.8rem;
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: #d4d4d8;
+  margin-top: 0.5rem;
+  max-height: 340px;
+}
+
+.adm-run { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }

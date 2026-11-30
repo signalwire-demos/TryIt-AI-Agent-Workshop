@@ -1,0 +1,17 @@
+name: happy
+agent: ginos
+tags:
+- happy
+description: Build one pizza end to end.
+persona: A parent ordering dinner, decisive, answers each question briefly.
+goal: Order one large pepperoni pizza with regular crust and regular sauce, no extras, and finish the
+  order.
+script:
+- Hi, I'd like to order a large pepperoni pizza.
+max_turns: 6
+rubric:
+- id: builds_with_tools
+  text: Each choice the caller makes (pizza, crust, sauce, toppings) is recorded with a tool call rather
+    than only acknowledged in speech.
+- id: one_question
+  text: The agent asks one question at a time and follows the caller's lead.

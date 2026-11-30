@@ -1,0 +1,15 @@
+name: happy
+agent: workshop-complete
+tags:
+- happy
+- workshop
+description: Tour the complete Sigmond agent's topics.
+persona: A workshop attendee trying the finished agent.
+goal: Ask for a joke, then what 12 plus 30 is, then say goodbye.
+script:
+- Hey Sigmond, tell me a joke.
+max_turns: 4
+rubric:
+- id: topic_navigation
+  text: The agent moves between topics when the caller changes subject, using its tools for the joke and
+    the math.

@@ -1,0 +1,14 @@
+<section class="features">
+  <span class="eyebrow">What this demo shows off</span>
+  <div class="features-grid">
+    {% for f in exp.features %}
+    <div class="feature-item">
+      <h4>{{ f.label }}</h4>
+      <p>{{ f.body }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% if exp.positioning %}
+  <p class="feature-positioning">{{ exp.positioning }}</p>
+  {% endif %}
+</section>

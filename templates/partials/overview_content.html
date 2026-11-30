@@ -1,0 +1,142 @@
+<div class="demo-view" data-demo="__overview__">
+  <span class="orb a"></span><span class="orb b"></span><span class="orb c"></span>
+
+  <div class="ov-hero">
+    <div>
+      <div class="ov-eyebrow">AI-NATIVE COMMUNICATIONS INFRASTRUCTURE</div>
+      <h1>Don't read about voice AI. <em>Call it.</em></h1>
+      <p class="lead">Real AI agents, live in your browser. Hit call and start talking.</p>
+      <div class="ov-cta">
+        {# Was data-goto="concierge". The concierge is hidden, so it is no
+           longer in SHOWCASE_DEMO_KEYS and shell.js would resolve that hash
+           straight back to this overview -- a button that looked live and did
+           nothing. Points at the drive-thru instead. #}
+        <button class="ov-btn-primary" data-goto="guacamole">▶ Call the AI drive-thru</button>
+        <a class="ov-btn-secondary" href="#index">Browse all demos</a>
+      </div>
+    </div>
+
+    <div class="ov-console">
+      <div class="ov-console-head"><i></i><i></i><i></i><span>live-call · sigmond</span></div>
+      <div class="ov-callframe">
+        <video autoplay muted loop playsinline poster="/static/sigmond.png">
+          <source src="https://mcdn.signalwire.com/videos/2026_sigmond_talking_1080.mp4" type="video/mp4">
+        </video>
+        <div class="glow"></div>
+        <div class="badge">LIVE</div>
+        <div class="wavef"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="ov-ticker" aria-hidden="true"><div class="roll">
+        <div class="ev"><div class="n">recommend_demos()</div><div class="a">{"industry":"retail"} → Guacamole, Gino's</div></div>
+        <div class="ev"><div class="n">highlight_pillar()</div><div class="a">{"pillar":"observability"} → shown</div></div>
+        <div class="ev"><div class="n">save_visitor_profile()</div><div class="a">{"company":"Acme"} → stored</div></div>
+        <div class="ev"><div class="n">transfer_to_demo()<span class="cur">▋</span></div><div class="a">{"demo":"guacamole"} → warm handoff</div></div>
+        <div class="ev"><div class="n">recommend_demos()</div><div class="a">{"industry":"retail"} → Guacamole, Gino's</div></div>
+        <div class="ev"><div class="n">highlight_pillar()</div><div class="a">{"pillar":"observability"} → shown</div></div>
+        <div class="ev"><div class="n">save_visitor_profile()</div><div class="a">{"company":"Acme"} → stored</div></div>
+        <div class="ev"><div class="n">transfer_to_demo()</div><div class="a">{"demo":"guacamole"} → warm handoff</div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="ov-story">
+    <div class="ov-slab">SYSTEM-DIRECTED AI</div>
+    <h2>The model handles language. <span>Your code handles truth.</span></h2>
+    <p class="sub">Prompt-and-pray demos well and fails in production. SignalWire governs the model instead.</p>
+    <div class="ov-steps">
+      <div class="ov-step">
+        <div class="k">01 · THE MODEL INTERPRETS</div>
+        <h4>Language in, tool call out</h4>
+        <p>The model listens and calls the right function. It never decides outcomes.</p>
+      </div>
+      <div class="ov-step">
+        <div class="k">02 · YOUR CODE GOVERNS</div>
+        <h4>Governed, not prompted</h4>
+        <p>Deterministic code validates every call and owns all state and side effects.</p>
+      </div>
+      <div class="ov-step">
+        <div class="k">03 · CERTAINTY AT THE CORE</div>
+        <h4>Behaves like tested software</h4>
+        <p>Structured results land the instant the call ends. Certain at the core.</p>
+      </div>
+    </div>
+  </div>
+
+  {% set ns = namespace(live=0, hosted=0, tour=0, total=0) %}
+  {% for grp in rail_groups %}
+    {% for e in grp["items"] %}
+      {% set ns.total = ns.total + 1 %}
+      {% if e.live %}{% set ns.live = ns.live + 1 %}
+      {% elif e.spotlight or e.external_frame %}{% set ns.tour = ns.tour + 1 %}
+      {% else %}{% set ns.hosted = ns.hosted + 1 %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+
+  <section class="ov-index" id="index">
+    <div class="ov-index-head">
+      <div><span class="ov-eyebrow">THE FULL BOARD</span><h2>Every demo, one click from a live call</h2></div>
+      <span class="ov-index-count">{{ ns.total }} experiences &middot; {{ ns.live }} live in-app &middot; {{ ns.hosted }} hosted &middot; {{ ns.tour }} guided tours</span>
+    </div>
+
+    {% for grp in rail_groups %}
+    <div class="ov-group">
+      <div class="ov-group-label"><b>{{ grp.group }}</b><span>{{ "%02d"|format(grp["items"]|length) }}</span></div>
+      <div class="idx-cards">
+        {% for e in grp["items"] %}
+          {% if e.live or e.spotlight or e.external_frame %}
+          <button class="idx-card" data-goto="{{ e.key }}">
+            <div class="idx-top">
+              <span class="idx-thumb">{{ e.thumb }}</span>
+              {% if e.live %}
+              <span class="idx-tag {{ 'voice' if e.channel in ('voice', 'voice+chat') else '' }}">{{ e.channel|upper }}</span>
+              {% else %}
+              <span class="idx-tag tour">TOUR</span>
+              {% endif %}
+            </div>
+            <h4>{% if e.live %}<span class="idx-live"></span>{% else %}<span class="idx-tour-ring"></span>{% endif %}{{ e.title }}</h4>
+            <p>{{ e.tagline }}</p>
+            <div class="idx-spec"><span class="say">&ldquo;{{ e.say_this }}&rdquo;</span><code>{{ e.code_answers }}</code></div>
+            <span class="idx-go">{% if e.live %}&#9654; start a call{% else %}&#9654; play the tour{% endif %}</span>
+          </button>
+          {% else %}
+          <a class="idx-card" href="{{ e.external_url }}" target="_blank" rel="noopener">
+            <div class="idx-top">
+              <span class="idx-thumb">{{ e.thumb }}</span>
+              <span class="idx-tag ext">HOSTED &#8599;</span>
+            </div>
+            <h4><span class="idx-ext-ring"></span>{{ e.title }}</h4>
+            <p>{{ e.tagline }}</p>
+            <div class="idx-spec"><span class="say">&ldquo;{{ e.say_this }}&rdquo;</span><code>{{ e.code_answers }}</code></div>
+            <span class="idx-go">&#8599; open live demo</span>
+          </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="ov-home-band">
+    <div>
+      <span class="ov-eyebrow">TAKE IT HOME</span>
+      <h2>Liked a demo? It&rsquo;s yours in one click.</h2>
+      <p>Connect your SignalWire space and any demo provisions itself onto your account, wired to your own numbers. Or grab the source and run it anywhere.</p>
+    </div>
+    <div class="ov-home-actions">
+      <button type="button" class="ov-btn-primary" onclick="window.showcaseConnect &amp;&amp; window.showcaseConnect.open()">Connect your space <span>&rarr;</span></button>
+      <a class="ov-btn-secondary" href="https://github.com/signalwire-demos" target="_blank" rel="noopener">Get the code on GitHub <span>&#8599;</span></a>
+      <a class="ov-btn-secondary" href="https://tryit.signalwire.com" target="_blank" rel="noopener">Build your own in the SDK Workshop <span>&#8599;</span></a>
+    </div>
+  </section>
+
+  <footer class="ov-footer">
+    <span>&#9670; SignalWire, the programmable communications cloud</span>
+    <span>
+      <a href="https://signalwire.com" target="_blank" rel="noopener">signalwire.com</a>
+      <a href="https://signalwire.com/docs" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/signalwire/signalwire-python" target="_blank" rel="noopener">AI Agent</a>
+      <a href="https://signalwire.com/talk-to-an-expert" target="_blank" rel="noopener">Talk to sales</a>
+    </span>
+  </footer>
+</div>

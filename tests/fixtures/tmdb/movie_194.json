@@ -1,0 +1,146 @@
+{
+  "adult": false,
+  "backdrop_path": "/b.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 35,
+      "name": "Comedy"
+    },
+    {
+      "id": 10749,
+      "name": "Romance"
+    }
+  ],
+  "homepage": "",
+  "id": 194,
+  "imdb_id": "tt0000194",
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "fr",
+  "original_title": "Le Fabuleux Destin d'Amélie Poulain",
+  "overview": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others.",
+  "popularity": 18.4,
+  "poster_path": "/p.jpg",
+  "production_companies": [
+    {
+      "id": 1,
+      "logo_path": null,
+      "name": "Studio",
+      "origin_country": "US"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "US",
+      "name": "United States of America"
+    }
+  ],
+  "release_date": "2001-04-25",
+  "revenue": 0,
+  "runtime": 122,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "fr",
+      "name": ""
+    }
+  ],
+  "status": "Released",
+  "tagline": "She'll change your life.",
+  "title": "Amélie",
+  "video": false,
+  "vote_average": 7.9,
+  "vote_count": 11800,
+  "credits": {
+    "cast": [
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 5000,
+        "known_for_department": "Acting",
+        "name": "Actor One",
+        "original_name": "Actor One",
+        "popularity": 3.2,
+        "profile_path": null,
+        "cast_id": 0,
+        "character": "Lead",
+        "credit_id": "cr0",
+        "order": 0
+      }
+    ],
+    "crew": [
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 9000,
+        "known_for_department": "Directing",
+        "name": "Director One",
+        "original_name": "Director One",
+        "popularity": 2.0,
+        "profile_path": null,
+        "credit_id": "cw1",
+        "department": "Directing",
+        "job": "Director"
+      }
+    ]
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "FR",
+        "name": "Le Fabuleux Destin d'Amélie Poulain - Bande-annonce",
+        "key": "fRtRaIlErAm",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "fr1"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Amélie (2001) Official Trailer",
+        "key": "eNtRaIlErAm",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "en1"
+      }
+    ]
+  },
+  "similar": {
+    "page": 1,
+    "results": [],
+    "total_pages": 0,
+    "total_results": 0
+  },
+  "images": {
+    "backdrops": [],
+    "logos": [],
+    "posters": []
+  },
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "release_dates": [
+          {
+            "certification": "R",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2001-04-25T00:00:00.000Z",
+            "type": 3
+          }
+        ]
+      }
+    ]
+  }
+}

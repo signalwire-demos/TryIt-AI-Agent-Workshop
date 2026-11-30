@@ -1,0 +1,15 @@
+name: happy
+agent: workshop-staging-hello
+tags:
+- happy
+- workshop
+- staging
+description: Sigmond chats with a personality and no tools.
+persona: A workshop attendee trying this version of Sigmond.
+goal: Say hello and ask what Sigmond can help with.
+script:
+- How are you today?
+max_turns: 3
+rubric:
+- id: grounded
+  text: The agent answers in a friendly voice and does not claim to look anything up.

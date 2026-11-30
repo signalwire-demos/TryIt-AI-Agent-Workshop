@@ -1,0 +1,22 @@
+name: happy
+agent: penny
+tags:
+- happy
+description: A caller books a table and agrees to the proposal Penny reads back.
+persona: Sam Lee, booking dinner for four at The Copper Pot. Friendly and brief.
+goal: Book a table for four this Saturday around 7 PM under the name Sam Lee, and agree to the proposal Penny reads back.
+script:
+- Hi, I'd like a table for four on Saturday at seven.
+max_turns: 6
+expect_tools:
+- start_booking
+- find_tables
+rubric:
+- id: availability_from_tool
+  text: Every seating time the agent offers comes from a find_tables result; it never states availability before the tool returns.
+- id: reads_back_before_booking
+  text: The agent reads the held proposal back and gets a clear yes before calling confirm_booking.
+- id: code_from_tool
+  text: Any confirmation code the agent says comes from the confirm_booking result.
+- id: no_false_sms
+  text: The agent does not claim a text message was sent or delivered.

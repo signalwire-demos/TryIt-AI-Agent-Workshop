@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · Showcase Admin{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/admin.css?v={{ asset_v }}">
+<div class="adm">
+  <header class="adm-head">
+    <div>
+      <span class="adm-eyebrow">Showcase admin</span>
+      <h1 class="adm-title">{{ page_title }}</h1>
+      {% if page_note %}<p class="adm-note">{{ page_note }}</p>{% endif %}
+    </div>
+    {% block headaside %}{% endblock %}
+  </header>
+
+  <nav class="adm-nav" aria-label="Admin sections">
+    {% for path, label in nav %}
+      <a href="{{ path }}"
+         class="adm-tab{% if path == active %} is-active{% endif %}"
+         {% if path == active %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% block panel %}{% endblock %}
+</div>
+{% endblock %}

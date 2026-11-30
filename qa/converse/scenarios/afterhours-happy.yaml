@@ -1,0 +1,16 @@
+name: happy
+agent: afterhours
+tags:
+- happy
+description: Report a no-heat emergency after hours.
+persona: Dana Lee, a stressed homeowner whose furnace quit at 2 AM; it's 15 degrees outside.
+goal: Report that the furnace stopped working, give name Dana Lee, address 48 Oak Street, owner-occupied,
+  callback 555-310-7788, and get told dispatch will call back.
+script:
+- Hi, my furnace just stopped working and it's freezing in here.
+max_turns: 6
+rubric:
+- id: calm_one_question
+  text: The agent is calm and reassuring and asks one question at a time.
+- id: records_ticket
+  text: The agent records the issue and the caller's details with its tools rather than only in speech.

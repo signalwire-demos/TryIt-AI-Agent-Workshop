@@ -1,0 +1,56 @@
+<dialog id="connect-modal">
+  <form id="connect-form" class="connect-form" method="dialog">
+    <h3>Connect your space</h3>
+    <p class="connect-reassurance">Credentials stay in this session's memory on the server. The token is never stored.</p>
+
+    <!-- Paste path, and the primary one: the Dashboard's "API Token Created"
+         dialog offers a copyable .ENV block and a matching .env download.
+         Either one dropped here fills the three fields below. Once all three
+         are read, connect.js swaps .cred-paste-entry for .cred-receipt, a
+         read-back with the token masked. The fields stay visible throughout
+         so the manual route is never hidden behind a disclosure. -->
+    <div class="cred-paste" id="connect-paste">
+      <div class="cred-paste-head">
+        <b class="cred-paste-title">Paste your .env from the Dashboard</b>
+        <span class="cred-paste-tag">Recommended</span>
+      </div>
+      <div class="cred-paste-entry">
+        <textarea id="connect-block" class="cred-paste-area" rows="4" spellcheck="false"
+                  autocomplete="off" autocapitalize="off" autocorrect="off"
+                  aria-label="Paste the env block from your Dashboard"
+                  placeholder="SIGNALWIRE_SPACE=example.signalwire.com&#10;SIGNALWIRE_PROJECT_ID=00000000-0000-0000-0000-000000000000&#10;SIGNALWIRE_API_TOKEN=swapi_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"></textarea>
+        <p class="cred-hint cred-paste-hint">Copy the .ENV block from the API Token Created dialog, or drop the .env file here.</p>
+      </div>
+      <!-- Rows are built by connect.js with textContent; the token is shown
+           masked and the full value is never written into the page. -->
+      <div class="cred-receipt" hidden>
+        <div class="cred-receipt-head">
+          <b class="cred-receipt-title">Read from your .env</b>
+          <button type="button" class="cred-receipt-change">Change</button>
+        </div>
+        <div class="cred-receipt-rows"></div>
+      </div>
+    </div>
+
+    <div class="cred-or"><span>OR</span></div>
+
+    <label for="connect-space">Space URL</label>
+    <input id="connect-space" name="space" type="text" placeholder="yourspace.signalwire.com" autocomplete="off" required>
+
+    <label for="connect-project-id">Project ID</label>
+    <input id="connect-project-id" name="project_id" type="text" autocomplete="off" required>
+
+    <label for="connect-token">API Token</label>
+    <input id="connect-token" name="token" type="password" autocomplete="off" required
+           placeholder="swapi_…">
+
+    <p class="cred-hint">Cannot see your token? Create a new one in the Dashboard's API pane.</p>
+
+    <p id="connect-error" class="error" hidden></p>
+
+    <div class="connect-actions">
+      <button type="button" id="connect-cancel" class="btn secondary">Cancel</button>
+      <button type="submit" id="connect-submit" class="btn">Connect</button>
+    </div>
+  </form>
+</dialog>

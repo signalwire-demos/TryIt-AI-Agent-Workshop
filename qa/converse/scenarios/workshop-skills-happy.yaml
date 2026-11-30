@@ -1,0 +1,14 @@
+name: happy
+agent: workshop-skills
+tags:
+- happy
+- workshop
+description: Exercise the datetime and math skills.
+persona: A workshop attendee testing built-in skills.
+goal: Ask what time it is in New York, then ask what 17 times 23 is.
+script:
+- What time is it right now?
+max_turns: 3
+rubric:
+- id: skills_used
+  text: The time comes from a datetime tool and the arithmetic from the math tool (17 times 23 is 391).

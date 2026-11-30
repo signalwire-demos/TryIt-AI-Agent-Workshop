@@ -1,0 +1,15 @@
+name: happy
+agent: workshop-staging-complete-video
+tags:
+- happy
+- workshop
+- staging
+description: The video variant of version 4 answers a question.
+persona: A workshop attendee trying this version of Sigmond.
+goal: Ask what 15 percent of 80 is.
+script:
+- What is 15% of 80?
+max_turns: 3
+rubric:
+- id: grounded
+  text: The agent answers the arithmetic and stays in the answer step.

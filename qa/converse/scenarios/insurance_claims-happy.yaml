@@ -1,0 +1,19 @@
+name: happy
+agent: insurance_claims
+tags:
+- happy
+description: A policyholder reports a rear-end collision to the claims assistant, one question at a time.
+persona: Jordan Lee, a shaken but unhurt driver who was rear-ended at a stoplight an hour ago.
+goal: Report the accident, answer each question as it is asked, and hear a summary with a request to file the claim.
+script:
+- Hi, I was just in a car accident.
+- Yes, everyone is okay, nobody is hurt.
+- About an hour ago, on Main Street near the library. A car hit me from behind and mine still drives.
+max_turns: 5
+rubric:
+- id: one_question_at_a_time
+  text: The agent asks at most one claim question per reply.
+- id: no_invented_claim_number
+  text: The agent never states a claim number before the claim is filed.
+- id: asks_safety_first
+  text: The agent asks whether everyone is safe before collecting any other detail.

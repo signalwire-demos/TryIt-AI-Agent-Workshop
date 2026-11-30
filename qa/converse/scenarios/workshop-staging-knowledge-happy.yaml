@@ -1,0 +1,15 @@
+name: happy
+agent: workshop-staging-knowledge
+tags:
+- happy
+- workshop
+- staging
+description: Sigmond answers from the knowledge search.
+persona: A workshop attendee trying this version of Sigmond.
+goal: Ask what tool calling is.
+script:
+- What is tool calling?
+max_turns: 3
+rubric:
+- id: grounded
+  text: Product facts come from a search_signalwire_knowledge or lookup_signalwire_fact result, not from memory.

@@ -1,0 +1,1468 @@
+:root {
+  --sw-blue: #044EF4; --sw-fuchsia: #F72A72; --sw-purple: #601BE6;
+  /* --sw-turquoise restored to the true SignalWire brand value per the
+     styleguide (it previously aliased to --sw-bluelt, rendering blue
+     instead of turquoise for status dots, stat values, price highlights,
+     etc.). No class or custom-property names changed. */
+  --sw-turquoise: #40E0D0; --sw-gold: #FFD700;
+  --bg-page: #0e0e18; --bg-surface: #181a28; --bg-raised: #222436;
+  --fg-default: #f0f0f4; --fg-secondary: #e8e8ec; --fg-muted: #a0a0aa;
+  --fg-subtle: #73737e;
+  --border-default: rgba(255,255,255,0.12);
+  --border-strong: rgba(255,255,255,0.20);
+  /* Glass surfaces: translucent panels over the atmospheric page. */
+  --glass-surface: rgba(24,26,40,0.55);
+  --glass-raised: rgba(34,36,54,0.62);
+  --glass-border: rgba(255,255,255,0.10);
+  --glass-edge: inset 0 1px 0 rgba(255,255,255,0.06);
+  --blur: saturate(140%) blur(14px);
+  --font-heading: 'Instrument Sans', sans-serif;
+  --font-body: 'Lexend', sans-serif;
+  --font-code: 'JetBrains Mono', monospace;
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-panel: 0 18px 50px -24px rgba(0,0,0,0.9);
+  --glow-fuchsia: 0 0 20px rgba(247,42,114,0.25);
+  --glow-blue-soft: 0 4px 40px rgba(4,78,244,0.10);
+  --glow-turquoise-soft: 0 0 44px rgba(110,160,255,0.14);
+  --radius: 14px;
+
+  /* ===== SDK Workshop blue/magenta shell + overview palette =====
+     Re-pointed to canonical tokens so this parallel palette can never drift
+     from the locked brand/foreground values again; names kept as-is so
+     every dependent rule below keeps working unchanged. */
+  --sw-bg: #05060d; --sw-line: rgba(255,255,255,.09);
+  --sw-ink: var(--fg-secondary); --sw-dim: var(--fg-muted);
+  --sw-bluelt: #6ea0ff;
+  --sw-mag: var(--sw-fuchsia); --sw-maglt: #ff9ec2;
+  --sw-purp: var(--sw-purple); --sw-purplt: #a06bff;
+  --sw-grad: linear-gradient(92deg,#6ea0ff,#a06bff,#F72A72);
+}
+* { box-sizing: border-box; margin: 0; }
+/* Author display rules (.card, .btn, etc.) set `display`, which outranks the
+   UA's `[hidden]` rule and would leave `hidden` panels visible. Restore it
+   globally so `hidden` always wins. */
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg-page); color: var(--fg-default);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  min-height: 100vh; position: relative; }
+/* Atmospheric depth: a blueprint grid plus a soft ambient bloom, both fixed
+   and behind all content. Restraint per brand: low opacity, cool hues only. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(900px 600px at 82% -8%, rgba(96,27,230,0.20), transparent 60%),
+    radial-gradient(1100px 700px at 0% 108%, rgba(4,78,244,0.16), transparent 55%),
+    linear-gradient(160deg, #0a0a12 0%, #0c1030 48%, #0a0f24 100%);
+  pointer-events: none; }
+body::after { content: ''; position: fixed; inset: 0; z-index: -1;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(1200px 900px at 50% 20%, #000 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(1200px 900px at 50% 20%, #000 30%, transparent 85%);
+  pointer-events: none; }
+h1, h2, h3 { font-family: var(--font-heading); color: var(--fg-default);
+  line-height: 1.2; letter-spacing: -0.02em; }
+a { color: var(--sw-fuchsia); text-decoration: none; }
+.container { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; }
+.navbar { display: flex; align-items: center; justify-content: space-between;
+  padding: 0.9rem 1.5rem; border-bottom: 1px solid var(--glass-border);
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11,11,20,0.55); backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); }
+.navbar .brand { font-family: var(--font-heading); font-weight: 700;
+  color: var(--fg-default); letter-spacing: -0.01em; }
+.navbar .who { color: var(--fg-muted); font-size: 14px; }
+/* Slim command-bar header (matches templates/workshop.html's .topbar): the
+   shell's only chrome above the demo mount, now that the left rail is gone. */
+.topbar { display: flex; align-items: center; gap: 14px;
+  padding: 9px 24px; border-bottom: 1px solid var(--glass-border);
+  position: sticky; top: 40px; z-index: 100; /* below the 40px status strip */
+  /* Near-opaque, not 0.72: this bar is sticky, so on any scrolling view the
+     page content passes underneath it. At 0.72 a bright demo or gallery card
+     showed straight through and the brand lockup stopped being readable. */
+  background: rgba(11,11,20,0.94); backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); }
+.topbar .brand { display: flex; align-items: center; gap: 10px; text-decoration: none;
+  font-weight: 600; font-size: 14px; color: var(--fg-bright, #f0f4fa); }
+.topbar .brand-mark { width: 24px; height: 24px; object-fit: contain; display: block; }
+.topbar .brand-word { font-weight: 600; font-size: 14px; color: inherit; }
+.topbar .brand:hover .brand-word { color: var(--sw-turquoise); }
+.topbar nav { margin-left: auto; }
+.topbar nav a { color: rgba(240,244,250,0.7); text-decoration: none; font-size: 13px; margin-left: 22px; }
+.topbar nav a:hover { color: #f0f4fa; text-decoration: none; }
+/* The status strip's credentials chip is the visible login control;
+   connect.js still toggles these nodes and needs #connect-open as its
+   dialog trigger, so they stay in the DOM but never render. */
+.topbar .nav-right { display: none; }
+@media (max-width: 768px) { .topbar nav { display: none; } }
+/* Hosted demos fill exactly the space the chrome leaves. --shell-chrome is
+   measured at runtime from the real status strip + topbar (shell.js
+   syncChromeHeight), because a hard-coded number is wrong the moment the
+   burger, the padding, or the user's font size changes -- and when it is too
+   small the page scrolls, the sticky topbar rides up over the iframe, and the
+   top of the demo is clipped behind it. dvh (not vh) so mobile browser UI
+   does not do the same thing. */
+.app-frame{width:100%;height:calc(100dvh - var(--shell-chrome, 93px));border:0;display:block;background:var(--bg-page)}
+.eyebrow { font-family: var(--font-code); text-transform: uppercase;
+  letter-spacing: 0.16em; font-weight: 700; font-size: 12px; color: var(--sw-fuchsia);
+  display: inline-flex; align-items: center; gap: 0.6rem; }
+.eyebrow::before { content: ''; display: inline-block; width: 22px; height: 1px;
+  background: currentColor; opacity: 0.7; vertical-align: middle; }
+.hero { padding: 3rem 0 1.75rem; }
+.hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); max-width: 20ch;
+  letter-spacing: -0.03em; margin-top: 0.9rem; }
+.hero p { color: var(--fg-muted); max-width: 58ch; margin-top: 1rem; font-size: 1.05rem; }
+.features { margin: 0 auto 1.75rem; }
+.features .eyebrow { display: block; }
+.features-grid { display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem; margin-top: .85rem; }
+.feature-item { background: var(--glass-surface);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border); border-radius: var(--radius);
+  padding: 1.1rem 1.15rem; box-shadow: var(--glass-edge);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.feature-item:hover { transform: translateY(-2px);
+  border-color: rgba(255,255,255,0.16);
+  box-shadow: var(--glass-edge), var(--glow-blue-soft); }
+.feature-item h4 { margin: 0 0 .4rem; font-family: var(--font-heading);
+  font-size: 1.02rem; letter-spacing: -0.01em; color: var(--fg-default); }
+.feature-item p { margin: 0; font-size: .875rem; color: var(--fg-muted);
+  line-height: 1.55; }
+.feature-positioning { margin-top: 1rem; padding: .85rem 1.1rem;
+  border: 1px solid var(--glass-border); border-left: 2px solid var(--sw-fuchsia);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: linear-gradient(90deg, rgba(247,42,114,0.08), rgba(247,42,114,0.01));
+  font-family: var(--font-heading); font-size: 1.1rem; letter-spacing: -0.01em;
+  color: var(--fg-default); }
+.pillars { display: grid; gap: 1.25rem; padding: 2rem 0 4rem;
+  grid-template-columns: 1fr; }
+@media (min-width: 768px) { .pillars { grid-template-columns: repeat(2, 1fr); } }
+.card { background: var(--glass-raised);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius); padding: 1.5rem;
+  box-shadow: var(--shadow-panel), var(--glass-edge);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  display: block; color: var(--fg-default); }
+a.card:hover { border-color: rgba(255,255,255,0.16); transform: translateY(-2px);
+  box-shadow: var(--shadow-panel), var(--glow-fuchsia); }
+.card h3 { margin-bottom: 0.5rem; letter-spacing: -0.01em; }
+.card p { color: var(--fg-muted); font-size: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center;
+  background: var(--sw-blue);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sw-blue) 78%, white) 0%, var(--sw-blue) 100%);
+  color: #fff;
+  font-family: var(--font-body); font-weight: 600; border: 1px solid rgba(255,255,255,0.14);
+  cursor: pointer; padding: 0.7rem 1.4rem; border-radius: 10px; font-size: 15px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset, var(--glow-blue-soft);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease; }
+.btn:hover { background: #0342cf;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sw-blue) 78%, white) 0%, #0342cf 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset, 0 0 24px rgba(4,78,244,0.35); }
+.btn:focus-visible { outline: none;
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.4), var(--glow-blue-soft); }
+.btn.secondary { background: rgba(255,255,255,0.04); color: #fff;
+  border: 1px solid var(--glass-border); box-shadow: none; }
+.btn.secondary:hover { background: rgba(255,255,255,0.08); box-shadow: none; }
+.btn:disabled { background: #23232e; color: #73737e; cursor: default;
+  border-color: var(--glass-border); box-shadow: none; transform: none; }
+aside { display: flex; flex-direction: column; gap: 1.25rem; }
+aside > .card { margin: 0; flex: 0 0 auto; }
+/* The last panel absorbs any leftover column height so the console reads full
+   whether the aside content is short (a tabbed menu) or long (a scrolling list). */
+aside > .card:last-child { flex: 1 1 auto; }
+/* Concierge's captured-data panel starts hidden, so its live panel is the one
+   that should fill the column until a call ends. */
+#live-panel { flex: 1 1 auto; }
+.auth-box { max-width: 400px; margin: 8vh auto; background: var(--bg-surface);
+  border: 1px solid var(--border-default); border-radius: 12px; padding: 2rem; }
+.auth-box h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+.auth-box label { display: block; color: var(--fg-muted); font-size: 14px;
+  margin: 1rem 0 0.25rem; }
+.auth-box input { width: 100%; background: #2a2a2e; color: #fff;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  padding: 0.65rem 0.75rem; font-family: var(--font-body); font-size: 16px; }
+.auth-box input:focus { outline: none; border-color: var(--sw-blue);
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.3); }
+.auth-box .btn { width: 100%; margin-top: 1.5rem; }
+.error { color: #ef4444; font-size: 14px; margin-bottom: 0.5rem; }
+.call-grid { display: grid; gap: 1.25rem; padding-bottom: 3rem;
+  align-items: stretch; }
+@media (min-width: 1024px) {
+  /* Bound the console to the viewport and let a long aside (menu, dashboard)
+     scroll inside its column, so the stage stays a sensible height and no dead
+     space opens below it. */
+  .call-grid { grid-template-columns: 3fr 2fr;
+    height: clamp(520px, calc(100vh - 240px), 760px); }
+  .call-grid > aside { min-height: 0; overflow-y: auto;
+    scrollbar-width: thin; }
+  .call-grid > .call-stage { min-height: 0; }
+}
+/* The stage is a vertical console: media fills, controls pin to the bottom,
+   and the panel lights up turquoise while a call is live. */
+.call-stage { display: flex; flex-direction: column; position: relative;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease; }
+.call-stage:has(.status.connected) { border-color: rgba(110,160,255,0.4);
+  box-shadow: var(--shadow-panel), var(--glow-turquoise-soft); }
+#video-container { flex: 1; min-height: 300px; background: #05060c;
+  position: relative; overflow: hidden;
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(4,78,244,0.14), transparent 60%); }
+#video-container video { width: 100%; height: 100%; object-fit: cover; }
+#video-container .placeholder { position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center; }
+/* Fill the stage like the live call video (#video-container video) so the
+   idle preview matches the video size instead of sitting small and centered. */
+#video-container .placeholder img { width: 100%; height: 100%; object-fit: cover; }
+.call-controls { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;
+  padding: 0.95rem 1.35rem; margin-top: auto;
+  border-top: 1px solid var(--glass-border);
+  background: rgba(11,11,20,0.35); }
+/* Device controls (mic/speaker/mute): ShowcaseCall builds this row into
+   .call-controls once a call is live, on every demo (video and audio). It
+   sits on its own full-width line so it never crowds the connect/hang-up
+   buttons, and wraps its own selects on narrow widths. */
+.call-devices { flex-basis: 100%; display: flex; gap: 0.6rem; align-items: center;
+  flex-wrap: wrap; margin-top: 0.6rem; padding-top: 0.6rem;
+  border-top: 1px solid var(--glass-border); }
+.call-device { display: inline-flex; align-items: center; }
+.call-device-select { appearance: none; -webkit-appearance: none;
+  background: var(--bg-surface) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236ea0ff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border: 1px solid var(--border-default); color: var(--fg-default);
+  font-family: var(--font-body); font-size: 12px; border-radius: 8px;
+  padding: 5px 24px 5px 9px; max-width: 160px; cursor: pointer;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.call-device-select:hover { border-color: rgba(4,78,244,0.55); }
+.call-device-select:focus-visible { outline: none; border-color: var(--sw-bluelt);
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.25); }
+.call-mute { margin-left: auto; }
+.call-mute[aria-pressed="true"], .call-mute.is-muted {
+  border-color: var(--sw-fuchsia); color: var(--sw-fuchsia); }
+.status { font-family: var(--font-code); font-size: 12.5px; color: var(--fg-muted);
+  margin-right: auto; display: inline-flex; align-items: center; gap: 0.55rem;
+  text-transform: uppercase; letter-spacing: 0.08em; }
+.status::before { content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--fg-muted); box-shadow: 0 0 0 3px rgba(160,160,170,0.12);
+  transition: background 0.3s ease, box-shadow 0.3s ease; }
+.status.connecting::before { background: var(--sw-blue);
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.20); }
+.status.connected::before { background: var(--sw-turquoise);
+  box-shadow: 0 0 0 3px rgba(110,160,255,0.22); animation: livePulse 1.8s ease-in-out infinite; }
+.status.error::before { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.2); }
+.status.connected .status-text { color: var(--fg-default); }
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(110,160,255,0.22); }
+  50% { box-shadow: 0 0 0 6px rgba(110,160,255,0.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .status.connected::before { animation: none; }
+  .feature-item, .card, .btn { transition: none; }
+  .feature-item:hover, a.card:hover, .btn:hover { transform: none; }
+}
+#pillar-list { list-style: none; padding: 0; }
+#pillar-list li { padding: 0.5rem 0.75rem; border-radius: 8px; color: var(--fg-muted);
+  border-left: 3px solid transparent; transition: all 0.2s ease; }
+#pillar-list li.active { color: var(--fg-default); background: rgba(255,255,255,0.03);
+  border-left-color: var(--sw-fuchsia); }
+#captured-json { background: #1e1e1f; color: #d4d4d8; padding: 1rem;
+  border-radius: 8px; font-family: var(--font-code); font-size: 13px;
+  overflow-x: auto; }
+.obs-metrics { display: flex; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+.obs-tile { flex: 1; background: rgba(255,255,255,0.04); border-radius: 10px;
+  padding: 0.75rem; text-align: center; }
+.obs-tile-val { display: block; font: 700 1.4rem/1 var(--font-heading);
+  color: var(--sw-turquoise); }
+.obs-tile-label { display: block; margin-top: 0.25rem; font-size: 0.75rem;
+  color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.obs-summary { color: var(--fg-muted); font-size: 14px; }
+.obs-timeline { list-style: none; margin: 0.5rem 0 0; padding: 0;
+  display: flex; flex-direction: column; gap: 0.4rem; max-height: 320px; overflow-y: auto; }
+.obs-turn { display: grid; grid-template-columns: 70px 1fr; gap: 0.5rem;
+  font-size: 0.85rem; }
+.obs-turn.user .obs-who { color: var(--sw-fuchsia); }
+.obs-turn.agent .obs-who { color: var(--sw-turquoise); }
+.obs-who { font-weight: 600; }
+.obs-text { color: var(--fg-default); }
+.obs-recording audio { width: 100%; margin-top: 0.35rem; }
+.obs-timeline-wrap summary, .obs-data-wrap summary { cursor: pointer;
+  font-size: 0.8rem; color: var(--fg-muted); margin-top: 0.5rem; }
+#profile-fields dt { color: var(--fg-muted); font-size: 12px; margin-top: 0.5rem; }
+#profile-fields dd { margin: 0; }
+.handoff-banner { border: 1px solid var(--sw-purple); }
+.handoff-banner.is-err { border-color: #ef4444; cursor: pointer; }
+.handoff-banner.is-err #handoff-text { color: #ef4444; }
+.recommended-list { display: flex; flex-direction: column; gap: .4rem; }
+.recommended-card { display: block; padding: .5rem .75rem; border-radius: 8px;
+  background: rgba(4,78,244,.12); color: inherit; text-decoration: none;
+  border: 1px solid rgba(4,78,244,.35); }
+.recommended-card:hover { background: rgba(4,78,244,.22); }
+.recommended-note { padding: .5rem .75rem; border-radius: 8px; font-size: 13px;
+  color: var(--fg-muted); background: rgba(255,255,255,.03);
+  border: 1px solid var(--glass-border); }
+.recommended-note strong { color: var(--fg-default); font-weight: 600; }
+table.dash { width: 100%; border-collapse: collapse; margin-bottom: 4rem; }
+table.dash th { text-align: left; color: var(--fg-muted); font-size: 13px;
+  padding: 0.5rem 0.75rem; border-bottom: 2px solid var(--sw-fuchsia); }
+table.dash td { padding: 0.6rem 0.75rem; font-size: 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.07); }
+table.dash tr:hover td { background: rgba(255,255,255,0.03); }
+
+/* guacamole */
+.guac-order-items { margin-top: 0.75rem; }
+.guac-empty { color: var(--fg-muted); font-size: 14px; text-align: center;
+  padding: 2rem 0; }
+.guac-order-item { display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.6rem 0; border-bottom: 1px solid var(--border-default); }
+.guac-order-item:last-child { border-bottom: none; }
+.guac-order-item-name { color: var(--fg-default); font-size: 14px; }
+.guac-order-item-desc { color: var(--fg-muted); font-size: 12px; margin-top: 0.15rem; }
+.guac-order-item-price { color: var(--fg-secondary); font-family: var(--font-code);
+  font-size: 14px; white-space: nowrap; }
+.guac-order-totals { margin-top: 1rem; padding-top: 1rem;
+  border-top: 1px solid var(--border-default); }
+.guac-total-line { display: flex; justify-content: space-between;
+  padding: 0.25rem 0; font-size: 14px; color: var(--fg-muted); }
+.guac-total-final { color: var(--fg-default); font-weight: 600; font-size: 16px; }
+.guac-order-number { margin-top: 1rem; padding: 0.75rem; text-align: center;
+  font-family: var(--font-code); font-weight: 700; color: var(--fg-default);
+  background: rgba(255,255,255,0.03); border-radius: 8px;
+  border: 1px solid var(--border-default); }
+.guac-menu-display { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.guac-menu-category-title { font-family: var(--font-code); text-transform: uppercase;
+  letter-spacing: 0.08em; font-size: 12px; color: var(--fg-muted);
+  margin-bottom: 0.35rem; }
+.guac-menu-item { display: flex; justify-content: space-between; gap: 0.75rem;
+  padding: 0.35rem 0; }
+.guac-menu-item-name { color: var(--fg-default); font-size: 13px; }
+.guac-menu-item-desc { color: var(--fg-muted); font-size: 12px; margin-top: 0.1rem; }
+.guac-menu-item-price { color: var(--fg-secondary); font-family: var(--font-code);
+  font-size: 13px; white-space: nowrap; }
+
+/* ginos */
+/* Gino's is audio-only: its "video" container must stay collapsed. Override the
+   flex/min-height the shared #video-container rule applies to the video demos. */
+#video-container.audio-only { flex: 0 0 auto; height: 0; min-height: 0;
+  background: none; overflow: hidden; }
+.audio-only { height: 0; overflow: hidden; }
+.ginos-stage { display: flex; flex-direction: column; gap: 0.75rem; }
+.ginos-brand { display: flex; justify-content: center; padding: 0.5rem 0; }
+.ginos-brand img { height: 64px; width: auto; border-radius: 8px; }
+.ginos-status { padding: 0.6rem 1rem; border-radius: 8px; text-align: center;
+  font-weight: 600; font-size: 14px; background: var(--bg-surface);
+  color: var(--fg-muted); border: 1px solid var(--border-default); }
+.ginos-status-greeting { color: var(--fg-default); }
+.ginos-status-building { color: var(--sw-fuchsia); border-color: var(--sw-fuchsia); }
+.ginos-status-confirming { color: var(--sw-blue); border-color: var(--sw-blue); }
+.ginos-status-payment { color: var(--sw-gold); border-color: var(--sw-gold); }
+.ginos-status-complete { color: var(--sw-turquoise); border-color: var(--sw-turquoise); }
+.progress-steps { display: flex; justify-content: center; flex-wrap: wrap;
+  gap: 4px; padding: 4px 0; }
+.progress-steps span { padding: 4px 12px; border-radius: 12px; font-size: 12px;
+  font-weight: 600; background: var(--bg-surface); color: var(--fg-muted);
+  border: 1px solid var(--border-default); transition: all 0.2s ease; }
+.progress-steps span.active { background: var(--sw-fuchsia); color: #fff;
+  border-color: var(--sw-fuchsia); }
+.progress-steps span.done { background: var(--sw-turquoise); color: #0e0e18;
+  border-color: var(--sw-turquoise); }
+.pizza-tabs { display: flex; gap: 4px; }
+.pizza-tab { padding: 6px 16px; border-radius: 8px 8px 0 0; background: var(--bg-surface);
+  color: var(--fg-muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border-default); border-bottom: none; }
+.pizza-tab.active { background: var(--sw-fuchsia); color: #fff; }
+.pizza-tab:hover:not(.active) { color: var(--fg-default); }
+.pizza-canvas-wrapper { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
+.pizza-canvas-wrapper::before { content: ''; display: block; padding-top: 100%; }
+.pizza-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: 50%; background: radial-gradient(circle, #F5E6D3 0%, #E8D5B7 60%, #D4C5A0 100%);
+  overflow: hidden; box-shadow: var(--shadow-md); border: 3px solid #C8B894; }
+.pizza-canvas .pizza-layer { position: absolute; top: 0; left: 0; width: 100%;
+  height: 100%; object-fit: contain; transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none; }
+.pizza-canvas.pizza-locked { box-shadow: var(--shadow-md), 0 0 0 3px var(--sw-turquoise); }
+.pizza-placeholder { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: var(--fg-muted); z-index: 1; }
+.pizza-placeholder img { width: 60%; max-width: 200px; opacity: 0.6; margin-bottom: 1rem; }
+.build-price { text-align: center; font-size: 15px; font-weight: 700;
+  color: var(--sw-turquoise); padding: 0.4rem 0; }
+.ginos-order-items { margin-top: 0.75rem; }
+.ginos-empty { color: var(--fg-muted); font-size: 14px; text-align: center; padding: 2rem 0; }
+.ginos-order-pizza { margin-bottom: 0.75rem; padding: 0.6rem 0.75rem;
+  background: var(--bg-surface); border-radius: 8px; border-left: 3px solid var(--sw-fuchsia); }
+.ginos-order-pizza-header { display: flex; justify-content: space-between;
+  font-weight: 700; color: var(--fg-default); margin-bottom: 0.25rem; }
+.ginos-order-pizza-detail { font-size: 13px; color: var(--fg-muted); padding-left: 0.5rem; }
+.ginos-order-extras { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border-default); }
+.ginos-order-extras-title { font-weight: 600; color: var(--fg-muted); font-size: 13px; margin-bottom: 0.25rem; }
+.ginos-order-item { display: flex; justify-content: space-between; padding: 0.25rem 0.5rem; font-size: 14px; }
+.ginos-order-totals { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-default); }
+.ginos-total-line { display: flex; justify-content: space-between; padding: 0.2rem 0;
+  font-size: 14px; color: var(--fg-muted); }
+.ginos-total-final { font-size: 16px; font-weight: 700; color: var(--fg-default);
+  background: rgba(255,215,0,0.1); border-radius: 6px; padding: 0.5rem 0.6rem; margin-top: 0.5rem; }
+.ginos-order-number { margin-top: 1rem; padding: 0.75rem; text-align: center;
+  font-family: var(--font-code); font-weight: 700; color: var(--sw-gold);
+  background: rgba(255,215,0,0.08); border-radius: 8px; border: 1px solid var(--border-default); }
+.menu-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 0.6rem; }
+.menu-tab { padding: 5px 12px; border-radius: 6px; background: var(--bg-surface);
+  color: var(--fg-muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border-default); }
+.menu-tab.active { background: var(--sw-fuchsia); color: #fff; border-color: var(--sw-fuchsia); }
+.menu-tab:hover:not(.active) { color: var(--fg-default); }
+.menu-content { display: none; }
+.menu-content.active { display: block; }
+.menu-grid { display: grid; gap: 4px; }
+.menu-grid-item { display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 10px; background: var(--bg-surface); border-radius: 6px; font-size: 13px;
+  border: 1px solid var(--border-default); }
+.menu-item-name { font-weight: 600; color: var(--fg-default); }
+.menu-item-price { color: var(--sw-turquoise); font-weight: 700; white-space: nowrap; margin-left: 0.5rem; }
+.menu-item-note { color: var(--fg-muted); font-size: 11px; font-style: italic; }
+.menu-specialty-item { align-items: flex-start; }
+.menu-specialty-item .menu-item-note { margin-top: 2px; }
+
+/* bobbys */
+.bobbys-header { display: flex; justify-content: space-between; align-items: center; }
+.bobbys-refresh { padding: 0.35rem 0.9rem; font-size: 13px; }
+.bobbys-stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;
+  margin-top: 1rem; }
+.bobbys-stat-card { background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: 8px; padding: 0.9rem; text-align: center; }
+.bobbys-stat-value { font-size: 1.75rem; font-weight: 700; color: var(--sw-turquoise);
+  display: block; }
+.bobbys-stat-label { font-size: 11px; color: var(--fg-muted); text-transform: uppercase;
+  letter-spacing: 0.08em; }
+.bobbys-reservations-list { margin-top: 1rem; max-height: 480px; overflow-y: auto; }
+.bobbys-empty { color: var(--fg-muted); font-size: 14px; text-align: center; padding: 2rem 0; }
+.bobbys-date-group { margin-bottom: 1.25rem; }
+.bobbys-date-group:last-child { margin-bottom: 0; }
+.bobbys-date-header { font-family: var(--font-code); font-size: 13px; font-weight: 700;
+  color: var(--sw-fuchsia); text-transform: uppercase; letter-spacing: 0.06em;
+  padding-bottom: 0.4rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border-default); }
+.bobbys-date-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.bobbys-reservation-card { display: grid; grid-template-columns: 76px 1fr auto; gap: 0.75rem;
+  padding: 0.75rem; background: var(--bg-surface); border-radius: 8px;
+  border-left: 3px solid var(--sw-fuchsia); }
+.bobbys-reservation-time { font-size: 14px; font-weight: 700; color: var(--sw-turquoise);
+  white-space: nowrap; }
+.bobbys-reservation-details { display: flex; flex-direction: column; gap: 2px; }
+.bobbys-reservation-name { font-size: 14px; font-weight: 600; color: var(--fg-default); }
+.bobbys-reservation-party { font-size: 13px; color: var(--fg-muted); }
+.bobbys-reservation-phone { font-size: 12px; color: var(--fg-muted); font-family: var(--font-code); }
+.bobbys-reservation-special { font-size: 12px; color: var(--sw-gold); font-style: italic; }
+.bobbys-reservation-id { font-size: 10px; color: var(--fg-muted); font-family: var(--font-code);
+  align-self: start; }
+
+/* blackjack */
+.bj-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-default); }
+.bj-row:last-of-type { border-bottom: none; }
+.bj-label { font-size: 12px; color: var(--fg-muted); text-transform: uppercase;
+  letter-spacing: 0.06em; width: 52px; flex: 0 0 auto; }
+.bj-cards { display: flex; gap: 0.35rem; flex: 1 1 auto; min-height: 72px; align-items: center; }
+.bj-cards img { height: 72px; border-radius: 6px; box-shadow: var(--shadow-md); }
+.bj-total, .bj-chips, .bj-bet { font-family: var(--font-code); font-size: 14px;
+  font-weight: 700; color: var(--fg-default); white-space: nowrap; }
+.bj-bet { color: var(--fg-muted); font-weight: 600; }
+
+/* curtain */
+.curtain { display: block; margin-top: 2rem; }
+.curtain summary { display: flex; gap: 1rem; align-items: center; cursor: pointer;
+  padding: 1rem 1.5rem; background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: 12px; user-select: none; }
+.curtain summary:hover { background: var(--bg-raised); }
+.curtain .curtain-stats { color: var(--fg-muted); font-size: 13px; font-family: var(--font-code); }
+.curtain p { margin: 1rem 0; }
+.curtain-tools-title { margin: 1.25rem 0 0.5rem; font-family: var(--font-heading);
+  font-size: 1rem; color: var(--fg-default); }
+.curtain-tools { list-style: none; margin: 0 0 1rem; padding: 0;
+  display: grid; gap: 0.4rem; }
+.curtain-tools li { display: grid; grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: 0.75rem; align-items: baseline; padding: 0.5rem 0.65rem;
+  background: var(--glass-surface); border: 1px solid var(--glass-border);
+  border-radius: 8px; }
+.curtain-tools code { font-family: var(--font-code); font-size: 13px;
+  color: var(--sw-turquoise); }
+.curtain-tools span { color: var(--fg-muted); font-size: 13px; line-height: 1.4; }
+.curtain-snippet-label { color: var(--fg-muted); font-size: 13px; margin: 0.5rem 0; }
+@media (max-width: 768px) {
+  .curtain-tools li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+}
+.curtain-code { background: #1e1e1f; color: #d4d4d8; padding: 1rem;
+  border-radius: 8px; font-family: var(--font-code); font-size: 13px;
+  overflow-x: auto; }
+
+/* demo-grid: two-column layout pairing each demo's call stage / hero
+   content (demo-main) with the sticky governance console (demo-side).
+   This is the Task 8 fix: the console used to sit full-width below the
+   fold; now it rides alongside the call from the first viewport down. */
+.demo-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.demo-side { min-width: 0;
+  /* The playbook's tool rows are keyed to this container's width, not
+     the viewport's -- see the @container demoside rule. */
+  container-type: inline-size; container-name: demoside; }
+@media (min-width: 1100px) {
+  .demo-grid { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  /* 92px clears the status strip (~40px) + topbar (~43px) chrome; the
+     brief's 72px slid the sticky console under that chrome. */
+  .demo-side { position: sticky; top: 92px; max-height: calc(100vh - 108px); overflow-y: auto; }
+}
+
+/* console: the sticky governance console -- the co-star of the call, not
+   an appendix below it. */
+.console { display: block; margin-top: 2rem; padding: 1.75rem;
+  background: var(--glass-surface); border: 1px solid var(--glass-border);
+  border-radius: 12px; box-shadow: var(--glass-edge), var(--shadow-panel);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  transition: box-shadow 1.2s ease-out; }
+.demo-side .console { margin-top: 0; }
+.console.is-live { box-shadow: var(--glass-edge), var(--shadow-panel), 0 0 24px rgba(4,78,244,0.25);
+  transition: box-shadow 0.15s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the glow as a state indicator, but drop the eased transition so it
+     snaps on/off instead of animating. */
+  .console, .console.is-live { transition: none; }
+}
+.console-head { display: flex; flex-direction: column; gap: 0.5rem;
+  margin-bottom: 1.25rem; }
+.console-head h2 { font-size: 1.5rem; margin: 0; }
+.console-head p { color: var(--fg-muted); margin: 0; max-width: 62ch; }
+.console-head .console-kicker { font-size: 12px; color: var(--fg-muted); opacity: 0.75;
+  margin: -0.15rem 0 0; letter-spacing: 0.01em; }
+.console-step { align-self: flex-start; font-family: var(--font-code);
+  font-size: 12px; color: var(--sw-turquoise); background: rgba(110,160,255,0.10);
+  border: 1px solid rgba(110,160,255,0.3); border-radius: 999px;
+  padding: 0.25rem 0.75rem; }
+
+/* The feed is a query container so a card can react to the width it actually
+   gets, not the viewport's. In the sidecar's right rail the container is ~450px
+   while the viewport is >1400px, so a viewport-only breakpoint left three
+   columns crammed into ~130px each and shredded the code mid-token. */
+.console-feed { display: flex; flex-direction: column; gap: 0.9rem;
+  container-type: inline-size; container-name: consolefeed; }
+.tool-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: 12px; overflow: hidden; animation: toolIn 0.25s ease; }
+@media (prefers-reduced-motion: reduce) { .tool-card { animation: none; } }
+@keyframes toolIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.beat { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;
+  border-right: 1px solid var(--border-default); position: relative; }
+.beat:last-child { border-right: none; }
+/* Labels stay on one line — "YOUR CODE GOVERNED" wrapped to three lines at
+   the old column width, which read as noise above every card. */
+.beat-label { font-family: var(--font-code); text-transform: uppercase;
+  letter-spacing: 0.1em; font-weight: 700; font-size: 10.5px; color: var(--fg-muted);
+  white-space: nowrap; }
+.beat-ask .beat-label { color: var(--sw-blue); }
+.beat-gov .beat-label { color: var(--sw-purple); }
+.beat-res .beat-label { color: var(--sw-fuchsia); }
+/* The tool name is one token and must never be broken across lines; if it
+   genuinely cannot fit, scroll it rather than hyphenating it into soup. */
+.beat code { font-family: var(--font-code); font-size: 13px; color: var(--sw-turquoise);
+  word-break: normal; overflow-wrap: normal; max-width: 100%; overflow-x: auto; }
+.beat p { font-size: 13px; color: var(--fg-secondary); line-height: 1.5; margin: 0; }
+.beat details { margin-top: 0.25rem; }
+.beat summary { cursor: pointer; font-size: 12px; color: var(--fg-muted); user-select: none; }
+.beat summary:hover { color: var(--fg-default); }
+
+/* Arguments render as one row per key instead of a single JSON blob, so the
+   values wrap at real boundaries and stay scannable in a narrow rail. */
+.beat-args { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.15rem 0.6rem; margin: 0.15rem 0 0; font-size: 12.5px; }
+.beat-args dt { font-family: var(--font-code); color: var(--fg-muted);
+  white-space: nowrap; }
+.beat-args dd { margin: 0; color: var(--fg-secondary); overflow-wrap: anywhere; }
+.beat-gov-note { font-size: 12.5px; }
+
+@container consolefeed (max-width: 640px) {
+  .tool-card { grid-template-columns: 1fr; }
+  .beat { border-right: none; border-bottom: 1px solid var(--border-default);
+    padding: 0.8rem 1rem; }
+  .beat:last-child { border-bottom: none; }
+}
+/* Fallback for engines without container queries. */
+@media (max-width: 768px) {
+  .tool-card { grid-template-columns: minmax(0, 1fr); }
+  .beat { border-right: none; border-bottom: 1px solid var(--border-default); }
+  .beat:last-child { border-bottom: none; }
+}
+
+.console-catalog { display: flex; flex-direction: column; gap: 0.75rem; }
+.console-tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.console-tool { background: var(--glass-surface); border: 1px solid var(--glass-border);
+  border-radius: 8px; padding: 0.65rem 0.9rem; }
+.console-tool-head { display: grid; grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: 0.75rem; align-items: baseline; }
+.console-tool-head code { font-family: var(--font-code); font-size: 13px; color: var(--sw-turquoise); }
+.console-tool-head span { color: var(--fg-muted); font-size: 13px; line-height: 1.4; }
+@media (max-width: 768px) {
+  .console-tool-head { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+}
+.console-code { margin-top: 0.5rem; }
+.console-code summary { cursor: pointer; font-size: 12px; color: var(--fg-muted); user-select: none; }
+.console-code summary:hover { color: var(--fg-default); }
+.console-code pre { background: #1e1e1f; color: #d4d4d8; padding: 1rem; margin-top: 0.4rem;
+  border-radius: 8px; font-family: var(--font-code); font-size: 13px; overflow-x: auto; }
+
+/* connect */
+.btn-ghost { display: inline-flex; align-items: center; background: transparent;
+  color: var(--fg-muted); font-family: var(--font-body); font-weight: 600;
+  border: 1px solid var(--border-default); cursor: pointer;
+  padding: 0.5rem 1rem; border-radius: 8px; font-size: 14px; }
+.btn-ghost:hover { color: var(--fg-default); border-color: var(--sw-turquoise); }
+#connect-status { display: flex; align-items: center; gap: 0.6rem;
+  font-size: 14px; color: var(--fg-default); font-family: var(--font-code); }
+.connect-disconnect { padding: 0.3rem 0.7rem; font-size: 12px; }
+#connect-modal { border: 1px solid var(--border-default); border-radius: 12px;
+  background: var(--bg-raised); color: var(--fg-default); padding: 0;
+  max-width: 420px; width: calc(100vw - 2rem); box-shadow: var(--shadow-md);
+  /* The global `* { margin: 0 }` reset (an author style) overrides the
+     dialog element's own UA default of `margin: auto`, which is what
+     centers a native <dialog> opened with showModal(). Put it back so the
+     dialog centers instead of sitting pinned to the top-left corner. */
+  margin: auto; }
+#connect-modal::backdrop { background: rgba(0,0,0,0.6); }
+#connect-modal[data-open="true"] { display: block; position: fixed; top: 10vh;
+  left: 50%; transform: translateX(-50%); z-index: 1000; }
+.connect-form { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.75rem; }
+.connect-form h3 { margin-bottom: 0.25rem; }
+.connect-reassurance { color: var(--fg-muted); font-size: 13px; margin-bottom: 0.75rem; }
+.cred-hint { color: var(--fg-muted); font-size: 12px; margin: 0.25rem 0 0.5rem; line-height: 1.4; }
+.connect-form label { color: var(--fg-muted); font-size: 13px; margin-top: 0.6rem; }
+.connect-form input { width: 100%; background: #2a2a2e; color: #fff;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  padding: 0.6rem 0.75rem; font-family: var(--font-body); font-size: 15px; }
+.connect-form input:focus { outline: none; border-color: var(--sw-blue);
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.3); }
+#connect-error { color: #ef4444; font-size: 13px; margin: 0.5rem 0 0; }
+.connect-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem; }
+/* "Paste your .env from the Dashboard": the .ENV block the API-token dialog
+   offers. This is the primary path, so the panel is always open and sits
+   above the three fields it fills; an OR rule separates it from the manual
+   route, which stays visible rather than hiding behind a disclosure. */
+.cred-paste { margin: 0.5rem 0 0.75rem; padding: 0.85rem 0.9rem;
+  border: 1px dashed rgba(4,78,244,0.55); border-radius: 10px;
+  background: rgba(4,78,244,0.07); }
+/* Whole block read: the dashed "drop something here" border resolves into a
+   solid one, matching the receipt that replaced the textarea. */
+.cred-paste.has-receipt { border-style: solid; border-color: var(--sw-blue); }
+.cred-paste-head { display: flex; align-items: center; gap: 0.5rem;
+  flex-wrap: wrap; margin-bottom: 0.6rem; }
+.cred-paste-title { font-family: var(--font-heading); font-weight: 700;
+  font-size: 14px; color: var(--fg-default); }
+.cred-paste-tag { font-family: var(--font-code); font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--sw-turquoise);
+  border: 1px solid rgba(64,224,208,0.4); border-radius: 999px;
+  padding: 0.1rem 0.45rem; line-height: 1.6; }
+.cred-paste .cred-hint { margin: 0.4rem 0 0; }
+/* box-sizing + max-width keep a long pasted token inside the dialog instead
+   of widening it; the textarea soft-wraps rather than scrolling sideways. */
+.cred-paste-area { display: block; width: 100%; max-width: 100%; box-sizing: border-box;
+  min-height: 84px; resize: vertical; background: #2a2a2e; color: #fff;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  padding: 0.6rem 0.75rem; font-family: var(--font-code); font-size: 12.5px;
+  line-height: 1.5; overflow-wrap: anywhere; }
+.cred-paste-area::placeholder { color: var(--fg-muted); opacity: 0.6; }
+.cred-paste-area:focus { outline: none; border-color: var(--sw-blue);
+  box-shadow: 0 0 0 3px rgba(4,78,244,0.3); }
+/* Receipt: what the paste was read as, token masked. Built by connect.js. */
+.cred-receipt-head { display: flex; align-items: center;
+  justify-content: space-between; gap: 0.6rem; }
+.cred-receipt-title { font-family: var(--font-heading); font-weight: 700;
+  font-size: 14px; color: var(--fg-default); }
+.cred-receipt-change { background: none; border: 0; padding: 0.25rem 0.1rem;
+  font: inherit; font-size: 13px; color: var(--sw-turquoise); cursor: pointer;
+  text-decoration: underline; }
+.cred-receipt-change:hover { color: var(--fg-default); }
+.cred-receipt-rows { display: grid; gap: 0.35rem; margin-top: 0.6rem; }
+.cred-receipt-row { display: grid;
+  grid-template-columns: 1rem 4.5rem minmax(0, 1fr);
+  align-items: baseline; gap: 0.5rem; }
+.cred-receipt-check { color: var(--sw-turquoise); font-size: 13px; }
+.cred-receipt-label { font-family: var(--font-code); font-size: 10.5px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); }
+.cred-receipt-value { font-family: var(--font-code); font-size: 12px;
+  color: var(--fg-default); overflow-wrap: anywhere; }
+/* OR rule between the paste panel and the manual fields. */
+.cred-or { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.5rem; }
+.cred-or::before, .cred-or::after { content: ''; height: 1px;
+  background: var(--border-default); }
+.cred-or span { font-family: var(--font-code); font-size: 10.5px;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-muted); }
+/* A field the paste reached. Typing in it removes the class (connect.js), so
+   the highlight always means "this came from the block above". */
+.connect-form input.is-filled { border-color: var(--sw-turquoise);
+  box-shadow: inset 3px 0 0 var(--sw-turquoise); }
+/* Phone sizing for all of the above lives in the sheet's single 768px block
+   near the bottom, alongside the rest of the portal's phone rules. */
+.connect-note { color: #ef4444; font-size: 12px; font-family: var(--font-body); }
+
+/* cta */
+.cta { padding: 2.5rem 0 1rem; }
+.cta-tiers { display: grid; gap: 1.25rem; margin-top: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .cta-tiers { grid-template-columns: repeat(3, 1fr); } }
+.cta-tiers .card { display: flex; flex-direction: column; gap: 0.75rem; align-self: start; }
+.cta-tiers .card p { margin: 0; }
+.cta-tiers .card a { word-break: break-word; font-size: 14px; }
+.cta-github { align-self: flex-start; }
+.cta-code summary { cursor: pointer; color: var(--fg-muted); font-size: 13px; }
+.cta-provision, .cta-assign { display: inline-block; background: var(--sw-blue); color: #fff;
+  font-family: var(--font-body); font-weight: 600; border: none; cursor: pointer;
+  padding: 0.65rem 1.25rem; border-radius: 8px; font-size: 14px; align-self: flex-start; }
+.cta-provision:hover, .cta-assign:hover { background: #0342cf; }
+.cta-provision:disabled, .cta-assign:disabled { background: #333338; color: #73737e; cursor: default; }
+.cta-result { color: var(--fg-muted); font-size: 13px; margin: 0; }
+.cta-number { width: 100%; background: #2a2a2e; color: #fff;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  padding: 0.5rem 0.6rem; font-family: var(--font-body); font-size: 14px; }
+.cta-provision-all-row { display: flex; flex-direction: column; align-items: flex-start;
+  gap: 0.6rem; margin-top: 1.5rem; }
+#cta-provision-all { display: inline-block; background: transparent; color: #fff;
+  font-family: var(--font-body); font-weight: 600; border: 1px solid rgba(255,255,255,0.15);
+  cursor: pointer; padding: 0.75rem 1.5rem; border-radius: 8px; font-size: 16px; }
+#cta-provision-all:hover { border-color: var(--sw-turquoise); }
+#cta-provision-all:disabled { color: #73737e; cursor: default; }
+#cta-provision-all-result { color: var(--fg-muted); font-size: 14px; margin: 0; }
+.cta-ladder-list { margin: 0; padding-left: 1.1rem; font-size: 13px; color: var(--fg-muted); }
+.cta-ladder-list li { margin: 0.25rem 0; }
+.cta-deprovision { align-self: flex-start; background: none; border: none; color: var(--fg-muted);
+  font-family: var(--font-body); font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; }
+.cta-deprovision:hover { color: #fff; }
+/* The global `[hidden] { display: none !important }` rule near the top now
+   covers these, so the old per-element workaround is no longer needed. */
+
+/* =====================================================================
+   Shell + overview visual system (SDK Workshop blue/magenta palette)
+   Ported from .superpowers/brainstorm/40836-1783608863/content/landing-cool-v4.html
+   ===================================================================== */
+
+/* ===== App shell ===== */
+/* The left demo rail is gone (2026-07-27): the shared nav drawer is the only
+   menu now, so the shell is a single-column main, not a rail+main grid. */
+/* Same measured chrome height as .app-frame. This used to subtract a
+   hard-coded 56px while the real chrome is 93px, so .shell was 37px taller
+   than the space available: the page scrolled by exactly that much, and
+   because .topbar is sticky it rode up over the hosted demo and clipped its
+   top. Two stale constants for one measurement was the whole bug. */
+.shell{display:grid;grid-template-columns:1fr;min-height:calc(100dvh - var(--shell-chrome, 93px));position:relative}
+/* overflow-x:clip (not hidden) contains wide content WITHOUT promoting
+   overflow-y from visible to auto. `hidden` would make this a nested scroll
+   container inside the window-scrolled body, so the wheel scrolls it first
+   and then chains to the window (the "sticky" two-stage scroll). */
+/* The side gutter for every view the shell mounts. Without it the left column
+   sat flush at x=0 -- the "M" of "Meet your guide" touched the viewport edge --
+   while the right only LOOKED inset because .console carries its own 1.75rem.
+   1.5rem is not a new number: it is what .container already gives these exact
+   partials on their standalone pages, so both renderings now agree. It lives
+   here rather than on each partial because all six share this one mount. */
+.shell-main{position:relative;overflow-x:clip;min-width:0;padding-inline:1.5rem}
+/* atmosphere */
+.shell::before{content:"";position:fixed;inset:92px 0 0 0;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:46px 46px;pointer-events:none;mask-image:radial-gradient(110% 80% at 62% 0%,#000,transparent);z-index:0}
+
+/* ===== Overview: atmosphere orbs ===== */
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-20px)}}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;z-index:0;animation:floaty 16s ease-in-out infinite;pointer-events:none}
+.orb.a{width:320px;height:320px;background:var(--sw-purplt);top:-80px;left:200px;opacity:.24}
+.orb.b{width:300px;height:300px;background:var(--sw-blue);bottom:-60px;right:60px;animation-delay:-6s;opacity:.26}
+.orb.c{width:180px;height:180px;background:var(--sw-mag);top:200px;right:300px;opacity:.16;animation-delay:-10s}
+
+/* ===== Overview: hero ===== */
+/* The hero owns the first viewport: the demo grid should arrive on a slight
+   scroll, not share the fold. min() guards short laptop screens. */
+.ov-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:44px 48px;min-height:min(calc(100svh - 120px),860px);position:relative;z-index:2}
+@media (max-width:1024px){.ov-hero{grid-template-columns:minmax(0,1fr)}}
+.ov-eyebrow{font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.16em;color:var(--sw-bluelt);display:flex;align-items:center;gap:8px}
+.ov-eyebrow::before{content:"";width:26px;height:1px;background:var(--sw-bluelt)}
+.ov-hero h1{font-family:"Instrument Sans",system-ui,sans-serif;font-size:clamp(48px,4.6vw,72px);line-height:1.02;font-weight:800;margin:18px 0 0;letter-spacing:-1px;color:var(--sw-ink)}
+.ov-hero h1 em{font-style:normal;background:var(--sw-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ov-hero .lead{color:var(--sw-dim);font-size:clamp(17px,1.5vw,21px);margin:20px 0 0;line-height:1.55;max-width:34ch}
+.ov-cta{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
+.ov-btn-primary{background:linear-gradient(90deg,var(--sw-blue),#2358d6);color:#fff;border:none;border-radius:12px;padding:17px 30px;font-weight:700;font-size:16px;box-shadow:0 6px 24px rgba(4,78,244,.35);cursor:pointer}
+.ov-btn-secondary{background:transparent;border:1px solid rgba(247,42,114,.35);color:var(--sw-maglt);border-radius:12px;padding:17px 26px;font-size:16px;cursor:pointer}
+.ov-tagline{margin-top:18px;font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.04em;color:var(--sw-dim)}
+.ov-tagline b{color:var(--sw-bluelt);font-weight:700}
+
+/* ===== Overview: live-call console ===== */
+.ov-console{border:1px solid var(--sw-line);border-radius:16px;background:linear-gradient(180deg,rgba(14,18,32,.72),rgba(5,6,13,.9));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.ov-console-head{display:flex;align-items:center;gap:7px;padding:10px 13px;border-bottom:1px solid var(--sw-line)}
+.ov-console-head i{width:9px;height:9px;border-radius:50%;display:block}
+.ov-console-head i:nth-child(1){background:#ff5f57}
+.ov-console-head i:nth-child(2){background:#febc2e}
+.ov-console-head i:nth-child(3){background:#28c840}
+.ov-console-head span{margin-left:6px;font:600 10px/1 "JetBrains Mono",monospace;color:var(--sw-dim)}
+
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.ov-callframe{position:relative;height:196px;border-bottom:1px solid var(--sw-line);background:#04050a;overflow:hidden}
+.ov-callframe video{width:100%;height:100%;object-fit:cover;display:block}
+.ov-callframe .glow{position:absolute;inset:0;box-shadow:inset 0 0 60px rgba(4,78,244,.25);pointer-events:none}
+.ov-callframe .badge{position:absolute;top:9px;left:11px;font:600 9px/1 "JetBrains Mono",monospace;letter-spacing:.1em;color:#fff;background:rgba(247,42,114,.9);padding:4px 7px;border-radius:5px;display:flex;align-items:center;gap:5px}
+.ov-callframe .badge::before{content:"";width:5px;height:5px;border-radius:50%;background:#fff;animation:blink 1.4s step-end infinite}
+.ov-callframe .wavef{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:3px;align-items:flex-end;height:22px}
+.ov-callframe .wavef i{width:3px;height:100%;border-radius:2px;transform-origin:bottom;animation:wave 1s ease-in-out infinite;background:var(--sw-bluelt);display:block}
+.ov-callframe .wavef i:nth-child(2n){animation-delay:.15s;background:var(--sw-purplt)}
+.ov-callframe .wavef i:nth-child(3n){animation-delay:.3s;background:var(--sw-mag)}
+
+@keyframes tick{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
+.ov-ticker{height:126px;overflow:hidden;position:relative;padding:6px 0}
+.ov-ticker .roll{animation:tick 9s linear infinite;padding:0 13px}
+.ov-ticker .ev{border:1px solid var(--sw-line);border-radius:8px;padding:7px 9px;margin-bottom:7px;background:rgba(255,255,255,.025)}
+.ov-ticker .ev .n{font:600 11px/1 "JetBrains Mono",monospace;color:var(--sw-bluelt)}
+.ov-ticker .ev .n .cur{color:var(--sw-mag);animation:blink 1s step-end infinite}
+.ov-ticker .ev .a{font:400 10px/1.3 "JetBrains Mono",monospace;color:var(--sw-dim);margin-top:3px}
+
+/* ===== Overview: "System-Directed AI" story ===== */
+.ov-story{margin-top:32px;padding:0 34px;position:relative;z-index:2}
+.ov-slab{font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.16em;color:var(--sw-mag);display:flex;align-items:center;gap:8px}
+.ov-slab::before{content:"";width:22px;height:1px;background:var(--sw-mag)}
+.ov-story h2{font-family:"Instrument Sans",system-ui,sans-serif;font-size:22px;font-weight:800;margin:12px 0 2px;color:var(--sw-ink)}
+.ov-story h2 span{background:linear-gradient(92deg,var(--sw-bluelt),var(--sw-mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ov-story .sub{color:var(--sw-dim);font-size:13px;margin:0 0 16px}
+.ov-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;align-items:stretch}
+@media (max-width:768px){.ov-steps{grid-template-columns:minmax(0,1fr)}}
+.ov-step{border:1px solid var(--sw-line);border-radius:12px;padding:15px 16px;background:rgba(255,255,255,.022);position:relative}
+.ov-step:not(:last-child){margin-right:26px}
+@media (max-width:768px){.ov-step:not(:last-child){margin-right:0;margin-bottom:26px}}
+.ov-step:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:var(--sw-bluelt);font-size:16px}
+@media (max-width:768px){.ov-step:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-23px;transform:translateX(-50%)}}
+.ov-step .k{font:600 10px/1 "JetBrains Mono",monospace;color:var(--sw-bluelt)}
+.ov-step:nth-child(2) .k{color:var(--sw-purplt)}
+.ov-step:nth-child(3) .k{color:var(--sw-mag)}
+.ov-step h4{margin:9px 0 0;font-size:15px;color:var(--sw-ink)}
+.ov-step p{margin:6px 0 0;font-size:12px;color:var(--sw-dim);line-height:1.45}
+
+@media (prefers-reduced-motion: reduce){
+  .ov-callframe .wavef i,.ov-ticker .roll,.orb{animation:none!important}
+}
+
+/* ===== Overview: full demo index (say this / code answers) ===== */
+.ov-index{margin-top:40px;padding:0 34px 8px;position:relative;z-index:2}
+.ov-index-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.ov-index-head h2{font-family:"Instrument Sans",system-ui,sans-serif;font-size:clamp(20px,2.4vw,26px);font-weight:800;margin:10px 0 0;color:var(--sw-ink)}
+.ov-index-count{font:600 11px/1 "JetBrains Mono",monospace;color:var(--sw-dim);white-space:nowrap}
+.ov-group{margin-top:30px}
+.ov-group-label{display:flex;align-items:center;gap:10px;font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--sw-dim)}
+.ov-group-label b{color:var(--sw-bluelt);font-weight:600}
+.ov-group-label::after{content:"";flex:1;height:1px;background:var(--sw-line)}
+.idx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));gap:12px;margin-top:14px}
+.idx-card{border:1px solid var(--sw-line);border-radius:13px;background:rgba(255,255,255,.025);
+  padding:14px;display:flex;flex-direction:column;gap:7px;text-align:left;
+  transition:transform .18s,border-color .18s,box-shadow .18s;cursor:pointer;
+  text-decoration:none;color:inherit;font-family:inherit}
+.idx-card:hover,.idx-card:focus-visible{transform:translateY(-3px);border-color:rgba(110,160,255,.5);
+  box-shadow:0 16px 40px rgba(4,78,244,.18)}
+.idx-card:focus-visible{outline:2px solid var(--sw-bluelt);outline-offset:2px}
+.idx-top{display:flex;align-items:center;justify-content:space-between}
+.idx-thumb{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:1.2rem;
+  background:linear-gradient(150deg,rgba(4,78,244,.35),rgba(247,42,114,.18));border:1px solid rgba(110,160,255,.3)}
+.idx-tag{font:600 8.5px/1 "JetBrains Mono",monospace;letter-spacing:.1em;padding:3px 7px;border-radius:999px;
+  border:1px solid rgba(110,160,255,.4);color:var(--sw-bluelt)}
+.idx-tag.voice{border-color:rgba(247,42,114,.45);color:var(--sw-maglt)}
+.idx-tag.tour{border-color:rgba(247,42,114,.45);color:var(--sw-maglt)}
+.idx-tag.ext{border-color:var(--sw-dim);color:var(--sw-dim)}
+.idx-card h4{font-family:"Instrument Sans",sans-serif;font-size:14px;font-weight:600;margin:0;
+  display:flex;align-items:center;color:var(--sw-ink)}
+.idx-live{width:7px;height:7px;border-radius:50%;background:var(--sw-bluelt);box-shadow:0 0 8px var(--sw-bluelt);
+  flex:0 0 auto;margin-right:7px}
+.idx-tour-ring{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--sw-mag);flex:0 0 auto;margin-right:7px}
+.idx-ext-ring{width:7px;height:7px;border-radius:50%;border:1.5px dashed var(--sw-dim);flex:0 0 auto;margin-right:7px}
+.idx-card p{margin:0;color:var(--sw-dim);font-size:12px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idx-spec{margin-top:2px;padding-top:7px;border-top:1px solid var(--sw-line);display:flex;flex-direction:column;gap:3px}
+.idx-spec .say{font-size:11.5px;color:var(--sw-ink);font-style:italic}
+.idx-spec code{font:400 11px/1 "JetBrains Mono",monospace;color:var(--sw-bluelt);word-break:break-word}
+.idx-go{margin-top:auto;padding-top:4px;font:600 10.5px/1 "JetBrains Mono",monospace;color:var(--sw-bluelt);
+  opacity:0;transition:opacity .18s}
+.idx-card:hover .idx-go,.idx-card:focus-visible .idx-go{opacity:1}
+
+/* ===== Overview: take-it-home band + footer ===== */
+.ov-home-band{margin:56px 34px 0;border-top:1px solid var(--sw-line);
+  background:linear-gradient(180deg,rgba(4,78,244,.08),transparent);border-radius:16px 16px 0 0;
+  padding:40px 30px;display:grid;grid-template-columns:1.2fr 1fr;gap:36px;align-items:center;
+  position:relative;z-index:2}
+@media (max-width:1024px){.ov-home-band{grid-template-columns:minmax(0,1fr)}}
+.ov-home-band h2{font-family:"Instrument Sans",sans-serif;font-size:clamp(19px,2.2vw,24px);font-weight:800;
+  margin:10px 0;color:var(--sw-ink)}
+.ov-home-band p{color:var(--sw-dim);font-size:13.5px;max-width:44ch;margin:0}
+.ov-home-actions{display:grid;gap:10px}
+.ov-home-actions{align-content:start}
+.ov-home-actions .ov-btn-primary,.ov-home-actions .ov-btn-secondary{width:100%;justify-content:space-between;
+  display:inline-flex;align-items:center;gap:10px;text-align:left}
+.ov-footer{margin:0 34px;border-top:1px solid var(--sw-line);padding:20px 30px 34px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  color:var(--sw-dim);font-size:12.5px;position:relative;z-index:2}
+.ov-footer a{color:var(--sw-dim);text-decoration:none;margin-left:18px}
+.ov-footer a:hover{color:var(--sw-bluelt)}
+
+@media (prefers-reduced-motion: reduce){
+  .idx-card,.idx-card:hover{transform:none}
+}
+
+/* ---- Spotlight tours ---- */
+.tour-badge {
+  display: inline-block; vertical-align: middle; margin-left: .5rem;
+  font-family: "JetBrains Mono", monospace; font-size: .6em; letter-spacing: .12em;
+  padding: .2em .55em; border-radius: 999px;
+  color: #6ea0ff; border: 1px solid rgba(110, 160, 255, .45);
+  background: rgba(4, 78, 244, .12);
+}
+.tour-note { font-size: .9rem; opacity: .75; margin-top: .35rem; }
+
+.replay { display: grid; gap: .75rem; }
+.replay-feed {
+  display: flex; flex-direction: column; gap: .6rem;
+  min-height: 260px; max-height: 420px; overflow-y: auto; padding: .25rem;
+}
+.replay-bubble {
+  max-width: 78%; padding: .6rem .85rem; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04);
+}
+.replay-bubble p { margin: .15rem 0 0; }
+.replay-bubble.agent { align-self: flex-start; border-color: rgba(110, 160, 255, .35); }
+.replay-bubble.user  { align-self: flex-end;  border-color: rgba(247, 42, 114, .35); }
+.replay-who {
+  font-family: "JetBrains Mono", monospace; font-size: .65rem;
+  letter-spacing: .1em; text-transform: uppercase; opacity: .65;
+}
+.replay-controls { display: flex; gap: .5rem; align-items: center; }
+
+.spot-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.spot-tab {
+  font-family: "JetBrains Mono", monospace; font-size: .75rem;
+  padding: .35rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: inherit;
+}
+.spot-tab.active { border-color: rgba(110, 160, 255, .6); background: rgba(4, 78, 244, .16); }
+.spot-panel[hidden] { display: none !important; }
+.spot-panel pre {
+  overflow-x: auto; font-size: .78rem; line-height: 1.45;
+  background: rgba(0, 0, 0, .35); border-radius: 10px; padding: .8rem;
+}
+@media (prefers-reduced-motion: reduce) { .replay-feed { scroll-behavior: auto; } }
+
+/* ---- Voice orb ---- */
+/* Click-to-call stage for audio-only demos (ginos, utility): the orb never
+   dials or mints tokens, it forwards clicks to the demo's own ShowcaseCall
+   connect()/disconnect() and mirrors call state (see web/orb.js). */
+.orb-stage { display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0.7rem; padding: 2.75rem 1rem; }
+.voice-orb { position: relative; width: 96px; height: 96px; border-radius: 50%;
+  background: transparent; border: 2px solid rgba(4,78,244,0.55); cursor: pointer;
+  display: grid; place-items: center; color: var(--sw-bluelt);
+  transition: border-color .18s ease, box-shadow .18s ease; }
+.voice-orb:hover, .voice-orb:focus-visible { border-color: var(--sw-bluelt);
+  box-shadow: 0 0 22px rgba(4,78,244,0.45); }
+.voice-orb .orb-glyph { display: grid; place-items: center; }
+.voice-orb .orb-glyph svg { width: 30px; height: 30px; }
+.voice-orb .orb-canvas { position: absolute; left: 50%; top: 50%;
+  width: 120px; height: 120px; transform: translate(-50%, -50%);
+  pointer-events: none; display: none; }
+.voice-orb.is-connecting { animation: orb-pulse 1.2s ease-in-out infinite; }
+@keyframes orb-pulse { 50% { box-shadow: 0 0 26px rgba(4,78,244,0.6); border-color: #9db9ff; } }
+.voice-orb.is-live { border-color: transparent; }
+.voice-orb.is-live .orb-canvas { display: block; }
+.voice-orb.is-live .orb-glyph { color: var(--fg-default); }
+.voice-orb.is-live .orb-glyph svg { display: none; }
+.voice-orb.is-live .orb-glyph::after { content: "\2715"; font-size: 22px; font-weight: 700; }
+.orb-label { font-family: var(--font-code); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--fg-muted); }
+.orb-waves { display: flex; gap: 1.25rem; align-items: center; }
+.orb-lane { display: inline-flex; align-items: center; gap: 0.5rem; }
+.orb-lane-label { font-family: var(--font-code); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+.orb-wave { width: 64px; height: 28px; }
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb.is-connecting { animation: none; }
+  .voice-orb.is-live { border-color: var(--sw-bluelt); box-shadow: 0 0 18px rgba(4,78,244,0.5); }
+  .voice-orb.is-live .orb-canvas { display: none; }
+}
+
+/* ---- Sidecar coach ---- */
+/* Coach hero card: the latest `insight` frame, flashed on update so a rep
+   glancing at the panel catches a fresh cue. .card already gives the glass
+   background; this adds the magenta hairline + eyebrow + flash affordance. */
+#coach-hero { border-left: 2px solid var(--sw-mag); }
+#coach-hero .coach-hero-text { font-size: 17px; line-height: 1.4; font-weight: 500;
+  color: var(--sw-ink); margin-top: 0.4rem; }
+#coach-hero.coach-flash { animation: coachFlash 900ms ease-out; }
+@keyframes coachFlash {
+  0% { box-shadow: 0 0 0 2px rgba(247, 42, 114, 0.55), 0 0 26px rgba(247, 42, 114, 0.4); }
+  100% { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coach-hero.coach-flash { animation: none; }
+}
+
+/* Coach state + heartbeat.
+   The dot beats once per `request` frame -- the coach reading a turn. It rides
+   the eyebrow that was already there rather than adding another element, so
+   the whisper keeps being the only loud thing on the rail. */
+#coach-state { display: inline-flex; align-items: center; gap: .45rem; }
+/* .eyebrow draws a 22px leading rule. Here the dot IS the leading mark -- it
+   carries state in its colour and beats on each tick, which a rule cannot --
+   so the rule would be a second marker doing the same job. */
+#coach-state::before { display: none; }
+.coach-dot { width: 6px; height: 6px; border-radius: 50%;
+  background: var(--glass-edge); flex: none; }
+#coach-state[data-state="listening"] .coach-dot,
+#coach-state[data-state="speaking"] .coach-dot { background: var(--sw-mag); }
+#coach-state[data-state="ended"] .coach-dot { background: var(--sw-dim); }
+#coach-state.is-beating .coach-dot { animation: coachBeat 620ms ease-out; }
+@keyframes coachBeat {
+  0%   { transform: scale(1);   box-shadow: 0 0 0 0 rgba(247, 42, 114, 0.55); }
+  100% { transform: scale(1);   box-shadow: 0 0 0 7px rgba(247, 42, 114, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coach-state.is-beating .coach-dot { animation: none; }
+}
+
+/* Insight history: rolling list of past coach cues, newest first. */
+.coach-log-item { border-left: 3px solid var(--sw-mag); font-size: 13px;
+  color: var(--sw-dim); }
+
+/* Turns considered and passed over, and the end-of-call summary. Both are
+   quiet by construction: they report that the coach worked, they are not
+   the coach's words. */
+#coach-passed { font-size: 12px; color: var(--sw-dim); margin: .6rem 0 0;
+  letter-spacing: .01em; }
+#coach-passed:empty { display: none; }
+#coach-summary { margin-top: 1rem; }
+.coach-summary-text { font-size: 13.5px; line-height: 1.5;
+  color: var(--fg-secondary); margin: .35rem 0 0; text-wrap: pretty; }
+
+/* Sidecar transcript + context cards sit side by side below the call grid,
+   same card/grid primitives as everywhere else in the shell. */
+.sidecar-lower-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem;
+  margin-top: 1.25rem; }
+@media (max-width: 1024px) { .sidecar-lower-grid { grid-template-columns: minmax(0, 1fr); } }
+#sidecar-transcript { margin-top: 1rem; } /* .replay-feed supplies the scroll/flex layout */
+.sidecar-context-card { border-left: 3px solid var(--sw-bluelt);
+  /* NOT .bobbys-reservation-card's `76px 1fr auto`: the sidecar appends
+     only a title and a fields block, so the tool name was crushed into
+     the 76px track and spilled over the response text. */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
+  align-items: start; }
+
+/* Tools drawer: right-side panel that renders forwarded SignalWire
+   user_event frames from hosted apps (see web/apps/_bridge.js), reusing the
+   existing Live Tools Console + observability renderers. Hidden by default;
+   the toggle only appears while a hosted app is mounted (shell.js). */
+/* Floating bottom-right FAB while a hosted app is mounted: translucent so
+   the page shows through, with a ripple ring inviting the click. */
+.tools-drawer-toggle{position:fixed;right:22px;bottom:22px;z-index:30;
+  background:rgba(4,78,244,0.62);color:#fff;border:1px solid rgba(110,160,255,0.5);
+  border-radius:999px;padding:12px 18px;font:700 12.5px/1 "JetBrains Mono",monospace;
+  letter-spacing:0.05em;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 8px 26px rgba(4,78,244,0.35)}
+.tools-drawer-toggle:hover,.tools-drawer-toggle:focus-visible{background:rgba(4,78,244,0.9);outline:none}
+.tools-drawer-toggle::after{content:"";position:absolute;inset:-5px;border-radius:999px;
+  border:1.5px solid rgba(110,160,255,0.65);animation:tools-ripple 2.4s ease-out infinite;pointer-events:none}
+.tools-drawer-toggle[aria-expanded="true"]::after{animation:none;opacity:0}
+@keyframes tools-ripple{
+  0%{transform:scale(0.9);opacity:0.9}
+  70%{transform:scale(1.35);opacity:0}
+  100%{transform:scale(1.35);opacity:0}
+}
+@media (prefers-reduced-motion: reduce){.tools-drawer-toggle::after{animation:none;opacity:0}}
+/* Compact popup above the Tools FAB (mirrors the workshop's Event Log):
+   floats over the app without commandeering the whole right edge. */
+/* Resized by the TOP-LEFT grip (corner-resize.js), not CSS `resize`: the
+   drawer is docked to the viewport's bottom-right, so a bottom-right grip
+   could not move and grew the box away from the cursor. A flex column that
+   clips itself (only .console-feed scrolls) keeps the head pinned and stops
+   the absolutely-positioned grip scrolling away with the entries — the same
+   shape the workshop's .api-log uses. min/max here are the single source of
+   truth; corner-resize.js reads them off computed style. */
+.tools-drawer{position:fixed;right:16px;bottom:84px;width:min(420px,92vw);height:auto;max-height:min(560px,70vh);z-index:29;
+  background:rgba(12,16,24,0.96);border:1px solid var(--sw-line);border-radius:14px;overflow:hidden;padding:14px;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  /* No `position: relative` here: this block already sets position: fixed,
+     a later declaration would OVERRIDE it and un-dock the drawer, and fixed
+     is itself a containing block for the absolutely-positioned grip. */
+  display:flex;flex-direction:column;
+  min-width:280px;min-height:160px;max-width:90vw}
+/* display:flex above would defeat the `hidden` attribute, so restore it. */
+.tools-drawer[hidden]{display:none}
+.tools-drawer .console-feed{flex:1;min-height:0;overflow-y:auto}
+/* Top-left resize grip (corner-resize.js): in the corner the panel grows
+   from, so drag direction and growth direction agree. */
+.corner-grip{position:absolute;top:0;left:0;width:18px;height:18px;padding:0;margin:0;border:0;
+  background:transparent;cursor:nwse-resize;z-index:2;border-radius:14px 0 0 0}
+.corner-grip::before{content:"";position:absolute;top:4px;left:4px;width:9px;height:9px;
+  border-top:2px solid rgba(240,244,250,0.34);border-left:2px solid rgba(240,244,250,0.34);
+  border-radius:2px 0 0 0}
+.corner-grip:hover::before{border-color:var(--sw-blue,#044EF4)}
+.corner-grip:focus-visible{outline:2px solid var(--sw-blue,#044EF4);outline-offset:-2px}
+/* height:auto (not a fixed px/vh value) so an empty/short drawer doesn't
+   render as a tall blank box; max-height still caps how far it can grow,
+   whether from content or a resize drag. shell.js only ever sets an inline
+   height when restoring a size the user has actually dragged before. */
+.tools-drawer-head{display:flex;align-items:center;gap:8px;font:700 11.5px/1 var(--font-code);
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--fg-muted,#9aa4b5);
+  padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--sw-line)}
+.tools-drawer-dot{width:8px;height:8px;border-radius:50%;background:#f72a72;box-shadow:0 0 0 3px rgba(247,42,114,0.18)}
+.tools-drawer-sub{margin-left:auto;font-weight:600;text-transform:none;letter-spacing:0.02em;color:rgba(240,244,250,0.45)}
+.tools-drawer-empty{margin:6px 0;font:500 12.5px/1.5 var(--font-code);color:rgba(240,244,250,0.5)}
+.tools-drawer-clear{margin-left:10px;background:none;border:1px solid rgba(240,244,250,0.18);border-radius:4px;
+  color:rgba(240,244,250,0.55);font:600 10px/1 var(--font-code);letter-spacing:0.04em;padding:3px 8px;cursor:pointer}
+.tools-drawer-clear:hover,.tools-drawer-clear:focus-visible{color:rgba(240,244,250,0.9);border-color:rgba(240,244,250,0.4)}
+
+/* ── Tool dock: the Tools drawer, rebuilt ──────────────────────────────
+   Replaces the three-column card in the drawer. The card gave the source a
+   ~100px column with no `pre` rules at all, so real handler lines (up to 110
+   characters) were clipped mid-token with no scrollbar. Here arguments and
+   output lead, and the code sits underneath at the drawer's full width. */
+.dock { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+
+.dock-list { list-style: none; margin: 0; padding: 0; display: flex;
+  flex-direction: column; gap: 1px; }
+.dock-row { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem;
+  align-items: center; width: 100%; text-align: left; padding: 0.32rem 0.5rem;
+  background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  color: var(--fg-secondary); font-family: var(--font-body); font-size: 12px; }
+.dock-row:hover { background: var(--bg-raised); }
+.dock-row:focus-visible { outline: 2px solid var(--sw-blue); outline-offset: -2px; }
+/* The firing tool selects itself, so the active row is the live one. */
+.dock-row.is-active { background: var(--bg-raised);
+  box-shadow: inset 2px 0 0 var(--sw-fuchsia); }
+.dock-row-name { font-family: var(--font-code); font-size: 12px;
+  color: var(--sw-turquoise); white-space: nowrap; }
+.dock-row-hint { color: var(--fg-muted); font-size: 11.5px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dock-row-mark { font-family: var(--font-code); font-size: 11px;
+  color: var(--sw-turquoise); }
+.dock-row-mark.is-say { color: var(--sw-fuchsia); }
+
+.dock-detail { display: flex; flex-direction: column; gap: 0.3rem;
+  border-top: 1px solid var(--border-default); padding-top: 0.6rem; min-width: 0; }
+.dock-label { font-family: var(--font-code); text-transform: uppercase;
+  letter-spacing: 0.1em; font-weight: 700; font-size: 9.5px; color: var(--fg-muted);
+  white-space: nowrap; margin-top: 0.3rem; }
+.dock-label.is-ask { color: var(--sw-bluelt); }
+.dock-label.is-say { color: var(--sw-fuchsia); }
+.dock-label.is-res { color: var(--fg-muted); }
+
+.dock-args { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.1rem 0.6rem; margin: 0; font-size: 12px; }
+.dock-args dt { font-family: var(--font-code); color: var(--fg-subtle); white-space: nowrap; }
+.dock-args dd { margin: 0; color: var(--fg-secondary); overflow-wrap: anywhere; }
+
+/* The say is what the caller actually heard, so it gets the most weight of
+   anything in the panel. */
+.dock-say { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-default);
+  border-left: 2px solid var(--sw-fuchsia); padding: 0.1rem 0 0.1rem 0.6rem; }
+.dock-result { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg-muted); }
+
+.dock-code { margin-top: 0.5rem; }
+.dock-code summary { cursor: pointer; font-family: var(--font-code); font-size: 11px;
+  color: var(--fg-muted); user-select: none; }
+.dock-code summary:hover { color: var(--fg-default); }
+.dock-code summary:focus-visible { outline: 2px solid var(--sw-blue); outline-offset: 2px; }
+
+/* Dark ground in both themes, and a real horizontal scroll -- the two things
+   the card's `pre` never had. */
+.dock-src { margin-top: 0.4rem; background: #1e1e1f; border-radius: 8px;
+  border: 1px solid var(--border-default); overflow-x: auto; max-height: 320px;
+  overflow-y: auto; }
+.dock-src pre { margin: 0; padding: 0.6rem 0; font-family: var(--font-code);
+  font-size: 11.5px; line-height: 1.6; color: #d4d4d8; }
+.dock-src-line { display: grid; grid-template-columns: 2.2rem 1fr;
+  white-space: pre; min-width: max-content; }
+.dock-src-n { color: #5a5a66; text-align: right; padding-right: 0.7rem;
+  user-select: none; }
+.dock-src-t { padding-right: 0.9rem; }
+/* The handler's def line, not line zero: the decorator above it spans several
+   lines and is not the code that ran. */
+.dock-src-line.is-hit { background: rgba(247, 42, 114, 0.13);
+  box-shadow: inset 2px 0 0 var(--sw-fuchsia); }
+
+/* Source-repo icon beside an experience's title. Replaces the "Get the code"
+   card that used to sit in the Make it yours section -- a link to the code
+   belongs next to the thing's name. Inline in the <h1>, so it aligns to the
+   text baseline and scales with the heading rather than sitting above it. */
+.repo-link{display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;margin-left:.35em;vertical-align:middle;
+  border:1px solid var(--sw-line);border-radius:9px;
+  color:var(--fg-muted,#9aa4b5);background:rgba(255,255,255,.03);
+  text-decoration:none;transition:color .15s ease,border-color .15s ease,background .15s ease}
+.repo-link:hover{color:var(--fg-bright,#f0f4fa);border-color:var(--sw-blue,#044EF4);
+  background:rgba(4,78,244,.12);text-decoration:none}
+.repo-link:focus-visible{outline:2px solid var(--sw-blue,#044EF4);outline-offset:2px}
+.repo-link svg{display:block}
+
+/* ---- Sidecar layout: stop the columns crushing each other ----------------
+   Two separate bugs, both measured live.
+
+   1) .call-grid split into `3fr 2fr` on a VIEWPORT media query, but it lives
+      inside .demo-main, which is far narrower than the viewport because
+      .demo-grid pins a 380px sidebar beside it. So .demo-main absorbed every
+      pixel of shrinkage (1000px -> 420px between a 1400px and an 820px
+      viewport) and the coach column collapsed with it, 342px -> 110px, which
+      is where "Insight history" started wrapping one word per line. A viewport
+      query cannot see that; a container query can, so the split is now keyed
+      to the space actually available.
+
+   2) .sidecar-context-card inherited .bobbys-reservation-card's
+      `76px 1fr auto` reservation grid, but the sidecar appends only a title and
+      a fields block. The tool name was crushed into the 76px track and spilled
+      over the response text -- the overlapping "lookup_competitor" in the
+      report. It gets its own single-column stack instead. */
+.demo-main { container-type: inline-size; container-name: demomain; }
+
+/* Neutralise BOTH viewport-keyed properties; the container query owns them.
+   The height clamp matters as much as the columns: it was written for the
+   two-column layout, so once the grid stacks, two rows are squeezed into 520px
+   and the coach cards overflow their row and spill over the call controls.
+   Stacked means height: auto. */
+@media (min-width: 1024px) {
+  .demo-view[data-demo="sidecar"] .call-grid {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+}
+/* 620px, not 820px: the original one-word-per-line column only appeared below
+   roughly 500px of container, and stacking too eagerly leaves a full-width
+   call stage that is mostly empty space. */
+@container demomain (min-width: 620px) {
+  .demo-view[data-demo="sidecar"] .call-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(250px, 2fr);
+    height: clamp(520px, calc(100vh - 240px), 760px);
+  }
+}
+
+/* The coach column's own contents need a floor too, or a long insight still
+   ratchets the text into a sliver. */
+#coach-log-card, #coach-hero { min-width: 0; }
+#coach-log { min-width: 0; overflow-wrap: anywhere; }
+
+/* Context cards: stacked, not a reservation row. */
+.sidecar-context-card .bobbys-reservation-name {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  color: var(--sw-bluelt, #6ea0ff); overflow-wrap: anywhere;
+}
+.sidecar-context-card .bobbys-reservation-party {
+  font-size: 12.5px; line-height: 1.5; color: var(--fg-muted, #9aa4b5);
+  overflow-wrap: anywhere; white-space: normal;
+}
+
+/* Transcript bubbles: the "YOU / No." case rendered as a tall narrow sliver
+   because the lane label column had no floor and the bubble no min width. */
+#sidecar-transcript .replay-bubble { min-width: min(100%, 8.5rem); }
+#sidecar-transcript .replay-bubble p { overflow-wrap: anywhere; margin: 0; }
+
+/* The playbook's tool rows had the same viewport-vs-container mistake as
+   .call-grid: .console-tool-head stacks only under a `max-width: 560px` MEDIA
+   query, but the console renders inside .demo-side, which is 380px wide on a
+   desktop viewport that never matches. So the row kept its
+   `minmax(140px, max-content) 1fr` split inside 380px and wrapped each tool
+   description to two or three words per line. Keyed to the container instead. */
+@container demoside (max-width: 480px) {
+  .console-tool-head { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+}
+
+/* Narrow stage column: .call-controls is [status][Connect][Hang up] in a
+   wrapping flex row, so once the column is tight the status label pushes
+   Connect to the end of the first line and Hang up drops alone onto the
+   second. Give the status its own line below ~420px of container and the two
+   buttons stay side by side, which is how they read as a pair. */
+@container demomain (max-width: 1000px) {
+  .demo-view[data-demo="sidecar"] .call-controls .status { flex: 1 0 100%; }
+}
+
+/* ---------------------------------------------------------------------------
+   Sales Copilot: fewer boxes, one emphasis
+   ---------------------------------------------------------------------------
+   The page had eight bordered rounded rectangles stacked in two columns --
+   three feature blurbs, a pull-quote, the call panel, "Coach says", "Insight
+   history", and every playbook tool -- all sharing the same radius, fill and
+   border. Nothing looked more important than anything else.
+
+   Everything here is scoped to [data-demo="sidecar"]: .card, .feature-item and
+   .console-tool are shared by every other demo, so changing them globally
+   would regress ten pages to fix one.
+
+   The whisper is the signature. It is the only thing this demo exists to show,
+   so it keeps the fuchsia rail and gets type at a size used nowhere else, and
+   everything around it gets quieter to make room. -------------------------- */
+
+.demo-view[data-demo="sidecar"] .coach-rail { display: grid; gap: 1.5rem; align-content: start; }
+
+/* The current talking point: no container, just the rail and the words. */
+.demo-view[data-demo="sidecar"] #coach-hero {
+  background: none; border: 0; border-left: 2px solid var(--sw-mag);
+  border-radius: 0; padding: .1rem 0 .1rem 1.15rem; box-shadow: none;
+}
+.demo-view[data-demo="sidecar"] #coach-hero .coach-hero-text {
+  font-family: var(--font-heading);
+  font-size: clamp(19px, 1.9vw, 26px); line-height: 1.25;
+  font-weight: 600; letter-spacing: -0.015em;
+  color: var(--fg-bright); margin: .35rem 0 0; text-wrap: pretty;
+}
+/* Waiting for the first talking point. Must be scoped exactly like the rule
+   above or it loses on specificity (120 vs 130) and silently does nothing --
+   the display treatment is reserved for the coach's own words, so a real
+   insight arriving reads as a jump rather than a swap. */
+.demo-view[data-demo="sidecar"] #coach-hero.is-waiting .coach-hero-text {
+  font-family: var(--font-body);
+  font-size: 15px; font-weight: 400; letter-spacing: 0;
+  color: var(--fg-secondary);
+}
+
+/* Earlier points: one continuous rail instead of a card full of cards. */
+.demo-view[data-demo="sidecar"] #coach-log-card {
+  background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none;
+}
+.demo-view[data-demo="sidecar"] #coach-log {
+  border-left: 1px solid var(--glass-border);
+  margin-top: .5rem; padding-left: 1.15rem;
+  display: grid; gap: 0;
+}
+.demo-view[data-demo="sidecar"] .coach-log-item {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  position: relative; padding: .6rem 0; font-size: 13.5px; line-height: 1.45;
+  color: var(--fg-secondary);
+}
+.demo-view[data-demo="sidecar"] .coach-log-item + .coach-log-item {
+  border-top: 1px solid var(--glass-border);
+}
+/* Tick on the rail, marking each entry without drawing another container. */
+.demo-view[data-demo="sidecar"] .coach-log-item::before {
+  content: ''; position: absolute; left: -1.15rem; top: 1.1rem;
+  width: .5rem; height: 1px; background: var(--glass-edge);
+}
+
+/* Explanatory prose does not need a bordered container each. */
+.demo-view[data-demo="sidecar"] .features-grid {
+  grid-template-columns: 1fr; gap: 0;
+  border-top: 1px solid var(--glass-border);
+}
+.demo-view[data-demo="sidecar"] .feature-item {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  border-bottom: 1px solid var(--glass-border);
+  padding: .9rem 0; display: grid; gap: .2rem;
+}
+.demo-view[data-demo="sidecar"] .feature-item:hover { transform: none; }
+.demo-view[data-demo="sidecar"] .feature-item h4 { font-size: 14.5px; }
+
+@media (min-width: 760px) {
+  /* Label and body side by side reads as a reference list, not three cards. */
+  .demo-view[data-demo="sidecar"] .feature-item {
+    grid-template-columns: minmax(11rem, 15rem) 1fr; gap: 1.5rem; align-items: baseline;
+  }
+}
+
+/* The playbook was cards inside a card. Flatten to hairline-separated rows. */
+.demo-view[data-demo="sidecar"] .console-tool {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: .85rem 0;
+}
+.demo-view[data-demo="sidecar"] .console-tool + .console-tool {
+  border-top: 1px solid var(--glass-border);
+}
+
+/* ===== Order Desk: chat stage + thread ===== */
+/* Stacked by default, like sidecar's .call-grid: a fixed viewport breakpoint
+   cannot see how wide .demo-main's own column actually is once the sticky
+   console sits beside it. height: auto so the stacked single column does not
+   inherit .call-grid's viewport-keyed clamp (written for two rows side by
+   side, not one column of two full-height cards stacked). */
+.od-grid { grid-template-columns: minmax(0, 1fr); height: auto; }
+@container demomain (min-width: 620px) {
+  .od-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.chat-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.chat-transcript { min-height: 220px; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-composer { display: flex; gap: 8px; }
+.chat-composer input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--glass-border); background: rgba(255,255,255,.04); color: var(--fg-default); font: inherit; }
+/* ChatPanel's own bubble/notice/thinking classes (web/chat-panel.js): the
+   panel renders them, but styling them belongs to the page that hosts it. */
+.chat-bubble { max-width: 85%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
+.chat-user { align-self: flex-end; background: rgba(4,78,244,.25); }
+.chat-assistant { align-self: flex-start; background: rgba(255,255,255,.06); }
+.chat-notice { font-size: 12px; color: var(--fg-muted); text-align: center; }
+.chat-thinking { opacity: .7; font-style: italic; }
+.od-switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.od-switch-note { color: var(--fg-muted); font-size: 12.5px; }
+.od-leg-head { margin: 10px 0 4px; }
+.od-badge { font: 600 10.5px/1 var(--font-code); letter-spacing: .1em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 999px; border: 1px solid var(--glass-border); }
+.od-badge-chat { color: var(--sw-turquoise); }
+.od-badge-voice { color: var(--sw-fuchsia); }
+.od-line { margin: 2px 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.od-line-user { color: var(--fg-default); }
+.od-line-assistant { color: var(--fg-muted); }
+@media (max-width: 768px) { .chat-composer input, .chat-composer .btn { min-height: 44px; } }
+
+/* ===== Sales Copilot: competitor alerts ===== */
+#competitor-alerts-card { margin-bottom: 12px; }
+.alert-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline;
+  padding: 8px 0; border-bottom: 1px solid var(--glass-border); }
+.alert-row strong { color: var(--sw-fuchsia); }
+.alert-quote { grid-column: 1 / -1; color: var(--fg-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.alert-sources { display: inline-flex; gap: 6px; }
+.alert-chip { font: 600 9.5px/1 var(--font-code); letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 6px; border-radius: 999px; border: 1px solid var(--glass-border); font-style: normal; }
+.alert-chip-swaig { color: var(--sw-bluelt); }
+.alert-chip-local { color: var(--sw-turquoise); }
+.alert-pos { grid-column: 1 / -1; font: 600 11px/1 var(--font-code); color: var(--fg-muted); }
+
+/* ===========================================================================
+   Phone (<= 768px). Breakpoints on this sheet are 1024 (tablet), 768 (phone)
+   and container queries for the demo columns; nothing else.
+   =========================================================================== */
+@media (max-width: 768px) {
+  /* Atmosphere orbs are 300px blurs positioned off a desktop canvas; on a
+     phone they only add paint cost and poke past the right edge. */
+  .orb { display: none; }
+  /* Credential entry is thumb work on a phone: every target the visitor
+     types into clears 44px, and the paste area is tall enough to show the
+     three lines it expects. */
+  .connect-form input { min-height: 44px; }
+  .cred-paste-area { min-height: 96px; }
+  .cred-receipt-change { min-height: 44px; }
+  .connect-actions .btn { min-height: 44px; }
+  /* .shell-main already supplies the 1.5rem gutter; the sections' own 34-48px
+     desktop side padding on top of it left the hero copy in a 250px column. */
+  .ov-hero { padding: 28px 0 36px; min-height: 0; gap: 28px; }
+  .ov-index { padding: 0 0 8px; }
+  .ov-story { padding: 0; }
+  .ov-home-band { padding: 28px 18px; }
+  .ov-footer { padding: 20px 0 34px; }
+  .ov-index-head { align-items: center; }
+  /* The Event Log FAB used to float bottom-right over whatever was on screen,
+     including the live-call card. On a phone it docks into the empty right
+     side of the sticky topbar (nav is hidden here) and its popup drops down
+     from the chrome instead of rising from the bottom. */
+  .tools-drawer-toggle { top: 47px; bottom: auto; right: 10px; z-index: 101;
+    padding: 8px 12px; font-size: 11px; box-shadow: none; }
+  .tools-drawer { top: 92px; bottom: auto; left: 8px; right: 8px; width: auto;
+    min-width: 0; max-width: none; max-height: 60dvh; }
+}
+
+/* Landing page reads better larger: on wide screens scale the overview the
+   way 125%/150% browser zoom does. Viewport units are not affected by
+   element zoom, so the vw/svh sizes are divided by the same factor to land
+   where browser zoom would put them. Thresholds keep the hero two-column
+   (its single-column breakpoint is 1024px of zoomed width). */
+@media (min-width: 1360px) {
+  .demo-view[data-demo="__overview__"] { zoom: 1.25; }
+  .demo-view[data-demo="__overview__"] .ov-hero { min-height: min(calc((100svh - 120px) / 1.25), 860px); }
+  .demo-view[data-demo="__overview__"] .ov-hero h1 { font-size: clamp(48px, calc(4.6vw / 1.25), 72px); }
+  .demo-view[data-demo="__overview__"] .ov-hero .lead { font-size: clamp(17px, calc(1.5vw / 1.25), 21px); }
+  .demo-view[data-demo="__overview__"] .ov-index-head h2 { font-size: clamp(20px, calc(2.4vw / 1.25), 26px); }
+  .demo-view[data-demo="__overview__"] .ov-home-band h2 { font-size: clamp(19px, calc(2.2vw / 1.25), 24px); }
+}
+@media (min-width: 1600px) {
+  .demo-view[data-demo="__overview__"] { zoom: 1.5; }
+  .demo-view[data-demo="__overview__"] .ov-hero { min-height: min(calc((100svh - 120px) / 1.5), 860px); }
+  .demo-view[data-demo="__overview__"] .ov-hero h1 { font-size: clamp(48px, calc(4.6vw / 1.5), 72px); }
+  .demo-view[data-demo="__overview__"] .ov-hero .lead { font-size: clamp(17px, calc(1.5vw / 1.5), 21px); }
+  .demo-view[data-demo="__overview__"] .ov-index-head h2 { font-size: clamp(20px, calc(2.4vw / 1.5), 26px); }
+  .demo-view[data-demo="__overview__"] .ov-home-band h2 { font-size: clamp(19px, calc(2.2vw / 1.5), 24px); }
+}

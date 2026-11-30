@@ -1,0 +1,28 @@
+<section class="console" id="tool-console">
+  <div class="console-head">
+    <h2>Watch the code govern the call</h2>
+    <p class="console-kicker">System-directed AI: the model asks, your code decides.</p>
+    <!-- The kicker above already says the model asks and your code decides, so
+         this line no longer repeats it; it adds the constraint instead. -->
+    <p>The model can only request the tools below. It handles language.
+      Your code handles truth.</p>
+    <span class="console-step" id="console-step" hidden></span>
+  </div>
+  <div class="console-feed" id="console-feed" hidden></div>
+  <div class="console-catalog" id="console-catalog">
+    <span class="eyebrow">The playbook</span>
+    <ul class="console-tools">
+      {% for t in exp.tools %}
+      <li class="console-tool" data-tool="{{ t.name }}">
+        <div class="console-tool-head">
+          <code>{{ t.name }}</code><span>{{ t.description }}</span>
+        </div>
+        {% if t.source %}
+        <details class="console-code"><summary>view code</summary>
+          <pre><code>{{ t.source }}</code></pre></details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

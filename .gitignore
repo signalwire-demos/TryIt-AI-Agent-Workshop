@@ -1,0 +1,58 @@
+# Anything env-shaped. `.env` alone missed real cases: a backup named
+# .env.bak.<sha> is not caught by `*.bak` either, since that rule only matches
+# names *ending* in .bak — and such a file holds live SignalWire tokens, the
+# admin password, and the SWML/postprompt credentials. Glob both directions.
+.env
+.env.*
+*.env
+!.env.example
+.venv/
+# Any sibling virtualenv too (`.venv-sdk341/`, the 3.4.1 compatibility
+# spike, is 318 MB and informational only). The Replit publish pipeline
+# scans the filesystem regardless of git, so this is deploy weight as
+# well as commit weight.
+.venv*/
+notes.txt
+notes.TXT
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.playwright-mcp/
+showcase.db
+*.db
+.DS_Store
+* 2.*
+* 2/
+# `*.bak` matches only names ENDING in .bak, so `app.py.bak.2` slipped past.
+*.bak
+*.bak.*
+*.orig
+.playwright-mcp/
+showcase.db.*
+
+# Replit-managed workspace dirs. NOTE: .gitignore does NOT exclude these from
+# the Replit deploy snapshot — the publish pipeline scans the whole filesystem.
+# Keep them free of real credentials, and prune stale build state before
+# publishing.
+.pythonlibs/
+.cache/
+.config/
+.local/
+.upm/
+build/
+*.egg-info/
+
+# Personal, per-machine Claude Code overrides (permissions etc.)
+.claude/settings.local.json
+
+# Conversational QA reports (scripts/qa_converse.py --out/--html)
+qa-report.json
+qa-report.html
+
+# Playwright e2e suite (tests/e2e): installed deps and run output. Baseline
+# screenshots under tests/e2e/__screenshots__ ARE tracked.
+tests/e2e/node_modules/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+test-results/
+playwright-report/

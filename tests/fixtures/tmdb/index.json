@@ -1,0 +1,12 @@
+{
+  "_comment": "Search requests -> fixture file, keyed 'PATH?query=QUERY'. /movie/{id} and /tv/{id} resolve to movie_{id}.json / tv_{id}.json by convention (see tests/test_cinebot_tmdb_corpus.py).",
+  "/search/movie?query=Colony": "search_movie_colony.json",
+  "/search/tv?query=Colony": "search_tv_colony.json",
+  "/search/multi?query=Colony": "search_multi_colony.json",
+  "/search/movie?query=Drishyam": "search_movie_drishyam.json",
+  "/search/movie?query=Avengers: Doomsday": "search_movie_doomsday.json",
+  "/search/movie?query=Amélie": "search_movie_amelie.json",
+  "/search/multi?query=WALL·E": "search_multi_walle.json",
+  "/search/movie?query=Untitled Basement Project": "search_movie_untitled.json",
+  "/search/movie?query=Zzqxv Nonexistent": "search_movie_empty.json"
+}

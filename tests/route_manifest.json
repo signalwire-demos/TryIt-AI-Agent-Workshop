@@ -1,0 +1,1687 @@
+{
+ "agent_keys": [
+  "afterhours",
+  "assistant_live",
+  "blackjack",
+  "bobbys",
+  "cabby",
+  "cinebot",
+  "complete",
+  "complete-outbound",
+  "complete-video",
+  "concierge",
+  "ginos",
+  "guacamole",
+  "hello",
+  "help",
+  "help-video",
+  "housecall",
+  "order_desk",
+  "pathfinder",
+  "pathfinder_ivr",
+  "penny",
+  "qa_caller",
+  "santa",
+  "sidecar",
+  "sidecar_customer",
+  "skills",
+  "staging-complete",
+  "staging-complete-video",
+  "staging-hello",
+  "staging-knowledge",
+  "staging-tools",
+  "tool",
+  "utility"
+ ],
+ "paths": {
+  "/": [
+   "GET"
+  ],
+  "/admin": [
+   "GET"
+  ],
+  "/admin/api/guide-questions": [
+   "GET"
+  ],
+  "/admin/api/live": [
+   "GET"
+  ],
+  "/admin/api/qa/run": [
+   "POST"
+  ],
+  "/admin/api/qa/run/{job_id}": [
+   "GET"
+  ],
+  "/admin/api/qa/suite": [
+   "POST"
+  ],
+  "/admin/api/qa/suite/{suite_id}": [
+   "GET"
+  ],
+  "/admin/api/qa/targets": [
+   "GET"
+  ],
+  "/admin/calls": [
+   "GET"
+  ],
+  "/admin/calls/close-stale": [
+   "POST"
+  ],
+  "/admin/fleet": [
+   "GET"
+  ],
+  "/admin/funnel": [
+   "GET"
+  ],
+  "/admin/tape": [
+   "GET"
+  ],
+  "/admin/validator": [
+   "GET"
+  ],
+  "/admin/validator/run": [
+   "POST"
+  ],
+  "/agents/afterhours/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/afterhours/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/assistant_live/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/blackjack/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/bobbys/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cabby/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/cinebot/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/concierge/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/ginos/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/guacamole/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/housecall/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/order_desk/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/pathfinder_ivr/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/penny/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/qa_caller/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/santa/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/sidecar_customer/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/utility/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-outbound/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete-video/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/complete/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/hello/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help-video/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/help/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/skills/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete-video/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-complete/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-hello/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-knowledge/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/staging-tools/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/workshop/tool/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/api/calls/latest": [
+   "GET"
+  ],
+  "/api/chat/{key}/end": [
+   "POST"
+  ],
+  "/api/chat/{key}/log": [
+   "GET"
+  ],
+  "/api/chat/{key}/message": [
+   "POST"
+  ],
+  "/api/chat/{key}/root": [
+   "GET"
+  ],
+  "/api/chat/{key}/start": [
+   "POST"
+  ],
+  "/api/cinebot/trailer/hold": [
+   "POST"
+  ],
+  "/api/cinebot/trailer/unhold": [
+   "POST"
+  ],
+  "/api/events": [
+   "POST"
+  ],
+  "/api/experiences/afterhours/requests": [
+   "GET"
+  ],
+  "/api/experiences/bobbys/reservations": [
+   "GET"
+  ],
+  "/api/experiences/cabby/api/bookings": [
+   "GET"
+  ],
+  "/api/experiences/cabby/api/phone": [
+   "GET"
+  ],
+  "/api/experiences/ginos/menu": [
+   "GET"
+  ],
+  "/api/experiences/guacamole/menu": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/customers": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/customers/{customer_id}": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/outages": [
+   "GET",
+   "POST"
+  ],
+  "/api/experiences/utility/api/outages/{outage_id}": [
+   "PUT"
+  ],
+  "/api/experiences/utility/api/payments": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/phone": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/service-requests": [
+   "GET"
+  ],
+  "/api/experiences/utility/api/stats": [
+   "GET"
+  ],
+  "/api/experiences/{key}/config": [
+   "GET"
+  ],
+  "/api/experiences/{key}/tools": [
+   "GET"
+  ],
+  "/api/help/chat": [
+   "POST"
+  ],
+  "/api/help/history": [
+   "GET"
+  ],
+  "/api/help/reset": [
+   "POST"
+  ],
+  "/api/live-events": [
+   "GET"
+  ],
+  "/api/live-events/poll": [
+   "GET"
+  ],
+  "/api/nav": [
+   "GET"
+  ],
+  "/api/pathfinder/run": [
+   "POST"
+  ],
+  "/api/pathfinder/run/{job_id}": [
+   "GET"
+  ],
+  "/api/pathfinder/trees": [
+   "GET"
+  ],
+  "/api/postprompt/final": [
+   "GET"
+  ],
+  "/api/relay/config": [
+   "GET"
+  ],
+  "/api/setup/numbers": [
+   "GET"
+  ],
+  "/api/setup/reset": [
+   "POST"
+  ],
+  "/api/setup/route": [
+   "POST"
+  ],
+  "/api/setup/search": [
+   "POST"
+  ],
+  "/api/setup/select": [
+   "POST"
+  ],
+  "/api/setup/status": [
+   "GET"
+  ],
+  "/api/sidecar/stream": [
+   "GET"
+  ],
+  "/api/space": [
+   "GET"
+  ],
+  "/api/space/assign/{key}": [
+   "POST"
+  ],
+  "/api/space/connect": [
+   "POST"
+  ],
+  "/api/space/deprovision/{key}": [
+   "POST"
+  ],
+  "/api/space/disconnect": [
+   "POST"
+  ],
+  "/api/space/numbers": [
+   "GET"
+  ],
+  "/api/space/provision/{key}": [
+   "POST"
+  ],
+  "/api/token/{experience}": [
+   "GET"
+  ],
+  "/api/workshop/callme": [
+   "POST"
+  ],
+  "/api/workshop/numbers": [
+   "GET"
+  ],
+  "/api/workshop/status": [
+   "GET"
+  ],
+  "/experiences": [
+   "GET"
+  ],
+  "/experiences/{key}": [
+   "GET"
+  ],
+  "/experiences/{key}/partial": [
+   "GET"
+  ],
+  "/health": [
+   "GET"
+  ],
+  "/ready": [
+   "GET"
+  ],
+  "/staging": [
+   "GET"
+  ],
+  "/staging/knowledge/health": [
+   "GET"
+  ],
+  "/staging/knowledge/search": [
+   "POST"
+  ],
+  "/webhooks/postprompt": [
+   "POST"
+  ],
+  "/webhooks/sidecar/events": [
+   "POST"
+  ]
+ }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor &amp; Pine Insurance: Report a claim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<!-- The Browser SDK build every hosted Showcase app uses; _bridge.js adds the
+     shared session-cache clear, input boost and tool-event relay. -->
+<script src="https://cdn.signalwire.com/@signalwire/client"></script>
+<script src="/apps/_bridge.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3 4 9v7c0 7 5.2 11.6 12 13 6.8-1.4 12-6 12-13V9L16 3Z" fill="currentColor"/>
+        <path d="M10.5 18.5 16 11l5.5 7.5h-3.2v3.5h-4.6v-3.5h-3.2Z" fill="#F5F7F6"/>
+      </svg>
+      <div class="brand-text"><span class="wordmark">Harbor &amp; Pine</span><span class="sub">Claims</span></div>
+    </div>
+    <div class="policy" id="policy" aria-label="Policy"></div>
+    <button class="talk" id="talk" type="button" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
+      <span class="talk-long">Talk to Riley</span><span class="talk-short">Talk</span>
+    </button>
+  </header>
+
+  <main class="layout">
+    <section class="chat" aria-label="Conversation with Riley">
+      <div class="callbar" id="callbar" role="status" hidden>
+        <span class="pulse" aria-hidden="true"></span>
+        <span class="call-status" id="callStatus">Connecting…</span>
+        <span class="call-timer" id="callTimer"></span>
+        <button type="button" class="end" id="endCall">End call</button>
+      </div>
+      <div class="thread" id="thread" role="log" aria-live="polite"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <input id="input" type="text" placeholder="Type your answer…" aria-label="Message to Riley" maxlength="600">
+        <button type="submit" class="send" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <aside class="claim" id="claim" aria-label="Your claim">
+      <div class="claim-head">
+        <div>
+          <h2>Your claim</h2>
+          <p class="claim-meta" id="claimMeta">In progress</p>
+        </div>
+        <button type="button" class="collapse" id="collapse" aria-expanded="true" aria-controls="claimBody">Hide</button>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      <div id="claimBody">
+        <div class="alert" id="alert" role="alert" hidden></div>
+        <ol class="fields" id="fields"></ol>
+        <div class="filed" id="filed" hidden></div>
+      </div>
+      <p class="fine">A demo claim for a fictional policyholder. Nothing is filed and no messages are sent.</p>
+    </aside>
+  </main>
+</div>
+<div id="media" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

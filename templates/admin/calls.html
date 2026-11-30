@@ -1,0 +1,97 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Calls" %}
+{% set page_note = "Every call, and the structured data the agent produced at the end of it." %}
+
+{% block panel %}
+<div class="adm-split">
+
+  <aside class="adm-card adm-list-pane">
+    <form method="get" action="/admin/calls" class="adm-search">
+      <label class="adm-vh" for="adm-q">Search calls</label>
+      <input id="adm-q" type="search" name="q" value="{{ q }}"
+             placeholder="Search summaries and demos">
+      <button type="submit" class="adm-btn">Search</button>
+    </form>
+
+    {% if q %}
+      <p class="adm-sub">{{ rows|length }} matching “{{ q }}”. <a href="/admin/calls">Clear</a></p>
+    {% endif %}
+
+    {% if rows %}
+    <ul class="adm-calls">
+      {% for r in rows %}
+      <li>
+        <a href="/admin/calls?call_id={{ r.call_id }}{% if q %}&q={{ q }}{% endif %}"
+           class="adm-call{% if selected and selected.call_id == r.call_id %} is-active{% endif %}">
+          <span class="adm-call-top">
+            <b>{{ r.experience }}</b>
+            <span class="adm-mono adm-dim">{{ r.duration or "open" }}</span>
+          </span>
+          <span class="adm-call-sum">{{ r.summary or "No summary captured" }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="adm-empty">No calls recorded yet.</p>
+    {% endif %}
+  </aside>
+
+  <section class="adm-card adm-detail-pane">
+    {% if missing %}
+      <p class="adm-empty">That call is not in the database. Pick one from the list.</p>
+    {% elif selected %}
+      <div class="adm-detail-head">
+        <h2 class="adm-h2">{{ selected.experience }}</h2>
+        <span class="adm-mono adm-dim">
+          {{ selected.duration or "still open" }}
+          {%- if selected.session_id %} · session {{ selected.session_id[:8] }}{% endif %}
+        </span>
+      </div>
+
+      {% if selected.meta %}
+      <dl class="adm-meta">
+        {% for label, value in selected.meta %}
+        <div class="adm-meta-item">
+          <dt>{{ label }}</dt>
+          <dd class="adm-mono">{{ value }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+      {% endif %}
+
+      <h3 class="adm-h3">Summary</h3>
+      <p class="adm-summary">{{ selected.summary or "The agent produced no summary for this call." }}</p>
+
+      <h3 class="adm-h3">Structured data</h3>
+      {% if selected.data_state == "fields" %}
+      <dl class="adm-fields">
+        {% for key, value in selected.fields %}
+        <dt class="adm-mono">{{ key }}</dt>
+        <dd class="adm-mono">{{ value }}</dd>
+        {% endfor %}
+      </dl>
+      {% elif selected.data_state == "summary_only" %}
+        <p class="adm-empty">
+          This agent&rsquo;s post-prompt asks for prose, so the payload carries a
+          summary and no separate fields. Agents that ask for JSON list them here.
+        </p>
+      {% else %}
+        <p class="adm-empty">
+          No post-prompt payload was recorded for this call.
+        </p>
+      {% endif %}
+
+      {% if selected.has_raw_payload %}
+      <details class="adm-raw">
+        <summary>Raw payload</summary>
+        <pre class="adm-pre">{{ selected.raw_payload }}</pre>
+      </details>
+      {% endif %}
+    {% else %}
+      <p class="adm-empty">Pick a call to see its summary and structured data.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

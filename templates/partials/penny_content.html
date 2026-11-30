@@ -1,0 +1,48 @@
+<div class="demo-view" data-demo="penny" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">Booking &amp; intake</span>
+        <h1>{{ exp.title }} {% include "_repo_link.html" %}</h1>
+        <p>{{ exp.tagline }}</p>
+      </section>
+
+      {% include "_features.html" %}
+
+      <div class="call-grid">
+        <div class="call-stage card">
+          <div id="video-container" class="audio-only"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call Penny</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card" id="penny-try">
+            <span class="eyebrow">Try the guardrails</span>
+            <ul class="bobbys-reservations-list">
+              <li>Book: "A table for four on Saturday at seven."</li>
+              <li>Manage: confirmation code <strong>K7QP4M</strong>, last name <strong>Rivera</strong>.</li>
+              <li>Push back: ask about a reservation without the code, or give a wrong code three times.</li>
+            </ul>
+          </div>
+          <div class="card" id="penny-activity">
+            <span class="eyebrow">Live during the call</span>
+            <h3>What the reservation book says</h3>
+            <ul id="penny-log" class="bobbys-reservations-list">
+              <li class="bobbys-empty">Every tool Penny calls, and what the book answered, appears here.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

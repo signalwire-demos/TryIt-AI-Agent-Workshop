@@ -1,0 +1,311 @@
+{
+  "_about": [
+    "Watch list for scripts/upstream_drift.py (run nightly by .github/workflows/nightly.yml).",
+    "One entry per experiences/registry.py key whose source_repo is in the signalwire-demos org;",
+    "tests/test_upstream_drift.py fails if a registry port is missing here.",
+    "reviewed_sha: last upstream commit we compared our copy against (full sha, default branch).",
+    "paths: upstream path prefix -> local path (longest prefix wins; null = exists upstream, deliberately not ported).",
+    "accounted_for: commits after reviewed_sha already dealt with (declined on purpose, or ported out of order), sha -> reason. Not reported as drift.",
+    "track: false = listed for coverage only (link-out or local-only fixture); not checked.",
+    "After porting: bump reviewed_sha to the upstream tip and say in notes what was skipped and why.",
+    "Seeded 2026-09-23 from each upstream HEAD, except blackjack and cinebot (see their notes)."
+  ],
+  "ports": {
+    "concierge": {
+      "repo": "https://github.com/signalwire-demos/example",
+      "reviewed_sha": "beb1ef0a01c10fe8a7e639f9dc855b90a98ad117",
+      "paths": {
+        "app.py": "experiences/concierge/agent.py",
+        "web": null
+      },
+      "accounted_for": {
+        "687cabbf9a1fea63f801894b807fa5357eb23797": "declined (not applicable): signalwire-sdk + @signalwire/js v4 migration. The agent class (prompts, tools) is unchanged upstream; app.py only swaps signalwire_agents imports (we already import from signalwire on pinned signalwire-sdk) and moves the standalone handler registration + /get_token onto RestClient with a lazy re-register and JSONResponse errors. Our port has none of that plumbing: swx/provision.py already uses RestClient swml_webhooks, ensure_handler runs on every mint, and routes/api.py returns JSONResponse/HTTPException. web/ (v4 client) is mapped to null; templates/concierge.html keeps @signalwire/client via showcase-call.js.",
+        "0ed051dcbe4c7c9bb803721fb53e5325b0ff7fd8": "merge of 687cabb (PR #1); nothing beyond it.",
+        "6ddd2533412a96f8aefcee9758a1ad3a1778f64b": "upstream CI only (.github/workflows/preview.yml permissions); nothing to port.",
+        "beb1ef0a01c10fe8a7e639f9dc855b90a98ad117": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port. Upstream web/ is mapped to null here anyway."
+      },
+      "notes": "Loose port: the upstream starter agent became the Showcase concierge. The upstream web/ UI is replaced by templates/concierge.html. Reviewed through 6ddd253 (2026-11-13): The upstream signalwire-sdk/@signalwire/js v4 migration touches only upstream's handler/token plumbing and web/, neither of which exists in our port; nothing ported, see accounted_for. Reviewed 2026-11-25 through beb1ef0: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for."
+    },
+    "sidecar": {
+      "repo": "https://github.com/signalwire-demos/sidecar",
+      "reviewed_sha": "26e8b58dc50899f476c7b626e411b3dbbc2a5e6c",
+      "paths": {
+        "app.py": "experiences/sidecar/agent.py",
+        "competitors.py": "experiences/sidecar/competitors.py",
+        "sample_data.py": "experiences/sidecar/sample_data.py",
+        "web": null
+      },
+      "notes": "Sales Copilot. Hosted UI is templates/sidecar.html, not a web/apps port, so upstream web/ changes need a manual look."
+    },
+    "sidecar_customer": {
+      "repo": "https://github.com/signalwire-demos/sidecar",
+      "reviewed_sha": "26e8b58dc50899f476c7b626e411b3dbbc2a5e6c",
+      "track": false,
+      "paths": {},
+      "notes": "Local-only hidden AI buyer for the sidecar call. Same upstream as sidecar; drift is reported once, under sidecar."
+    },
+    "order_desk": {
+      "repo": "https://github.com/signalwire-demos/chat-order-status",
+      "reviewed_sha": "691430a056b3f32427a79e0208545b5cec7b449a",
+      "paths": {
+        "app.py": "experiences/order_desk/agent.py",
+        "orders.json": "experiences/order_desk/orders.json",
+        "web": null
+      },
+      "notes": "Chat+voice order desk. Conversation store was rewritten locally (experiences/order_desk/store.py), so upstream storage changes need a manual port."
+    },
+    "guacamole": {
+      "repo": "https://github.com/signalwire-demos/holyguacamole",
+      "reviewed_sha": "761c93c486b8d393b022625a4a8e95a85e98edfc",
+      "paths": {
+        "app.py": "experiences/guacamole/agent.py",
+        "web": "web/apps/guacamole"
+      },
+      "notes": "Only elevenlabs/inworld voice lists are shipped locally; the other web/*_voices.json files will show as new local paths if touched. Reviewed 2026-11-25 through 761c93c: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for.",
+      "accounted_for": {
+        "7a2459ce6aea2db8d265d092236faec7d2f9cb8d": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port.",
+        "fabf57c716d8658fbe5b76cfef0013e1657cddaf": "upstream CI only (.github/workflows/preview.yml permissions); nothing to port."
+      }
+    },
+    "ginos": {
+      "repo": "https://github.com/signalwire-demos/ginospizza",
+      "reviewed_sha": "5bb84b2c3e7fcfe0c7392fc4c00892ebcfd4042b",
+      "paths": {
+        "app.py": "experiences/ginos/agent.py",
+        "menu.py": "experiences/ginos/menu.py",
+        "pizza_builder.py": "experiences/ginos/pizza_builder.py",
+        "web": "web/apps/ginos"
+      },
+      "notes": "Reviewed through cce2fc7 (2026-09-25 merge of the 2026-07-08 upstream v4 migration, 8e73d48). Nothing ported: the Python SDK rename was already done, and the rest of app.py is handler/token plumbing our Showcase replaces (swx/provision.py, /api/token/ginos); README/requirements are upstream-only. Browser SDK swap declined pending owner: porting it means rewriting connect/disconnect/hangup/toggleMute in web/apps/ginos/app.js to the v4 positional/RxJS API, loading @signalwire/js instead of @signalwire/client (upstream pins rc.0; the house pin in tests/test_sdk_pinned.py is the live-verified rc.2), and reworking /apps/_bridge.js, whose async factory wrapper cannot be invoked with `new` and hooks user_event via client.on/session.on, which v4 does not have, so the tools drawer, stale-session clear, +25% input boost and provider-token shim would all stop applying. That is the same decision cinebot and afterhours already made; do it for all hosted apps at once, with a live call, or not at all. Reviewed 2026-11-25 through 5bb84b2: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for.",
+      "accounted_for": {
+        "8e73d488a51b65a3781b0e08d88a7d0052147d6b": "declined: signalwire-sdk + @signalwire/js v4 migration (upstream, 2026-07-08). Python half is already done locally (agent.py imports signalwire, requirements pins signalwire-sdk==3.5.1); the only app.py logic it changes is setup_swml_handler/find_existing_handler/get_token moving from requests to RestClient (plus lazy handler re-registration and the JSONResponse fix for the tuple-return 500s), none of which exists in our port: provisioning and guest tokens are swx/provision.py + routes/api.py /api/token/ginos. No tool, prompt or menu/pizza_builder change. Browser half (web/app.js rewrite to new SW.SignalWire(StaticCredentialProvider) + RxJS remoteStream$/status$/call.subscribe('user_event'), index.html -> @signalwire/js@4.0.0-rc.0) declined pending owner: same call as cinebot/afterhours, we keep @signalwire/client + /apps/_bridge.js.",
+        "cce2fc72b726bd4e090ae5e3809866eb3cd78b84": "merge of PR #1 (8e73d48); nothing beyond it.",
+        "94797588c43451d6c84454150ef138ca1adb1c96": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port."
+      }
+    },
+    "bobbys": {
+      "repo": "https://github.com/signalwire-demos/bobbystable",
+      "reviewed_sha": "02338aad8b98dac8ec0bfb961063c3affa41b610",
+      "paths": {
+        "app.py": "experiences/bobbys/agent.py",
+        "web": "web/apps/bobbys"
+      },
+      "notes": "Reviewed through 715aed7 (2026-09-25). Nothing ported: the upstream v4 migration (0d3fc44, merged 8e9cbb6) changes only SDK imports (already done) and handler/token plumbing our Showcase replaces; 715aed7 is upstream CI. Browser SDK swap declined pending owner: it would mean rewriting web/apps/bobbys/app.js connect/disconnect to the v4 positional/RxJS API with a self-managed remote <video> (rootElement is gone), loading @signalwire/js (upstream rc.0 vs the live-verified house pin rc.2 in tests/test_sdk_pinned.py), and reworking /apps/_bridge.js, whose async factory wrapper cannot be invoked with `new` and hooks user_event via client.on/session.on, so the tools drawer, stale-session clear, +25% input boost and provider-token shim would stop applying. Same decision as cinebot/afterhours/ginos. One behavioural side effect worth a look on its own: upstream now dials receive-only video (no camera prompt, the agent has no vision); our @signalwire/client dial still sends video: true + negotiateVideo: true, so visitors get a camera prompt. Changing that needs a live call to confirm the avatar still renders. Reviewed 2026-11-25 through 02338aa: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for.",
+      "accounted_for": {
+        "0d3fc44d1245487647873508bfd4c0a87775f0fb": "declined: signalwire-sdk + @signalwire/js v4 migration (upstream, 2026-07-08). Python half already done locally (agent.py imports signalwire; requirements pins signalwire-sdk==3.5.1). The rest of app.py is setup_swml_handler/find_existing_handler/get_token moving from requests to RestClient, AGENT_NAME default 'example' -> 'bobbystable', lazy handler re-registration and the JSONResponse fix for tuple-return 500s; none of it exists in our port (swx/provision.py + /api/token/bobbys). No tool, prompt or context change. CLAUDE.md wording is upstream-only. Browser half (web/app.js rewrite to new SW.SignalWire(StaticCredentialProvider) + RxJS, self-rendered remote <video>, receive-only video so no camera prompt; index.html -> @signalwire/js@4.0.0-rc.0) declined pending owner: we keep @signalwire/client + /apps/_bridge.js, as for cinebot/afterhours/ginos.",
+        "8e9cbb6a1c736bc1497342f001ce061c80a4a9bb": "merge of PR #1 (0d3fc44); nothing beyond it.",
+        "715aed7f870a1b8ff273c6a7e5a7ce877ea6bb87": "upstream CI only (.github/workflows/preview.yml permissions); nothing to port.",
+        "02338aad8b98dac8ec0bfb961063c3affa41b610": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port. (Single-parent squash titled 'Merge pull request #3'.)"
+      }
+    },
+    "afterhours": {
+      "repo": "https://github.com/signalwire-demos/afterhours",
+      "reviewed_sha": "b8ca8abff9a4708b023c39077a49c18358ad287e",
+      "paths": {
+        "app.py": "experiences/afterhours/agent.py",
+        "web": "web/apps/afterhours"
+      },
+      "accounted_for": {
+        "b25612f32203a901dc1e06eab6d3aab60942b1ee": "declined: voice picker (Inworld/ElevenLabs JSON + /get_token?voice=). Upstream stores the pick in one shared /tmp file, so on a public demo one visitor would change every caller's voice; the Showcase pins elevenlabs.adam.",
+        "918b24dc295e958bef7015ef09b324d45f891fa5": "merge of the voice picker onto the v4 migration; nothing new beyond b25612f and e804a1e.",
+        "dea0837e89f4c53cc71aed7c103c773e126142ca": "partly ported via 3936c53 (its app.py work is superseded there). Declined: theme picker + SignalWire theme CSS, /api/version build footer, file-backed request store (we run one process; tickets stay on the instance behind the redacted board), SMS pager to TECH_PAGER_NUMBER, AFTERHOURS_MODEL pin, debug-event file log, swaig_post_conversation + on_function_call transcript logging (caller PII in logs), unredacted /api/requests.",
+        "3936c53c19281ebdd88a93c6c36758f30d1798c2": "ported: caller-confirmed set_urgency, gather_info intakes, richer issue_description, address shape checks, spoken-digit folding, end_call, barge/attention/static_greeting params, request_submitted carries 'request'. Kept: pinned voice, post prompt, media_url clips.",
+        "12c5c20674d6f4c8c3c2e23a17748c2499ccd9ea": "declined: default to the SignalWire theme; the Showcase keeps its own frame styling and has no theme picker.",
+        "0b405a8b54c92c1e54641cfc610aa8ec9dee28c4": "docs/README/screenshot only.",
+        "bad28e146051467bf0b8e77560c38bd1a8692e79": "untracks a .pyc only.",
+        "12de3e5f296f03ded902e5846b9b8bb2b429ee90": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port.",
+        "537967256e66f3e2928d0833825ada36c7e313f2": "upstream CI only (.github/workflows/preview.yml permissions); nothing to port.",
+        "b8ca8abff9a4708b023c39077a49c18358ad287e": "not applicable: raises dependency floors in upstream's requirements.txt/Dockerfile; we pin signalwire-sdk==3.7.6 and starlette==1.3.1, and the resolved idna is 3.20, all at or above the new floors."
+      },
+      "notes": "Reviewed through bad28e1 (2026-10-06). Ported the upstream triage/gather redesign (3936c53) onto our ShowcaseAgentMixin agent. Not ported: voice picker, themes, build footer, @signalwire/js rc.3 (we keep @signalwire/client + _bridge.js), SMS pager, model pin, diagnostic logging, file store, unredacted APIs; see accounted_for. Media unchanged upstream (sigmond_pc_* byte-identical). Reviewed 2026-11-25 through 9d35332: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for. Reviewed through b8ca8ab (2026-11-25): dependency floor only."
+    },
+    "utility": {
+      "repo": "https://github.com/signalwire-demos/utility",
+      "reviewed_sha": "40603ca2cdda099c2ae75a01dace52303c558bb0",
+      "paths": {
+        "app.py": "experiences/utility/agent.py",
+        "mock_utility.py": "experiences/utility/mock_utility.py",
+        "mock_utility_db.py": "experiences/utility/mock_utility_db.py",
+        "state_store.py": "experiences/utility/state_store.py",
+        "web": "web/apps/utility"
+      },
+      "notes": "Volt Electric."
+    },
+    "blackjack": {
+      "repo": "https://github.com/signalwire-demos/blackjack",
+      "reviewed_sha": "0d40a6d04d6b2404b59a81bc23aa6681fe20dcb0",
+      "paths": {
+        "app.py": "experiences/blackjack/agent.py",
+        "web": "web/apps/blackjack"
+      },
+      "accounted_for": {
+        "ee682dcc4202ca110b290074be12fd45d7494051": "ported: 1080p dealer loops. Side branch merged after c688ac6, so it sits in c688ac6..tip.",
+        "0921dadf173c4b74725dc9eb2ba163e4ac5a6a8e": "declined: dealer voice picker (11 TTS vendors); the Showcase pins one dealer voice.",
+        "fddfc258c468aef935ce5d9095ab9dee715e9b38": "declined: tokenized stylesheet + Classic/Midnight/SignalWire themes; the Showcase keeps its own frame styling.",
+        "e85d801eca2ea72dfba9fac0c00774dc3c9f9593": "declined (not applicable): replaces upstream's vendored web/signalwire.js (a 4.0.0-rc build) with the 4.0.0-rc.5 bundle, plus preview.yml permissions (CI only). Our web/apps/blackjack/signalwire.js has been SignalWire JS SDK v3.29.0 since the initial port (bbef596), and web/apps/blackjack/app.js is written against that API, so the v4 file would break it. Moving blackjack to v4 belongs with the all-hosted-apps SDK decision.",
+        "df8f81626f3db7aa7a01806532b0f38a0f198aff": "not applicable: raises dependency floors in upstream's requirements.txt/Dockerfile; we pin signalwire-sdk==3.7.6 and starlette==1.3.1, and the resolved idna is 3.20, all at or above the new floors.",
+        "494569dfbc10351c4a0ae16025f8479accd529de": "not applicable: upstream .gitignore; ours already ignores .env and every .env.* file.",
+        "934d50cde5497c5646aa81bc6be2d0f3fd8326da": "not applicable: moves the per-guest dealer voice pick into SQLite. The voice picker itself was declined (0921dad); our dealer voice is pinned to elevenlabs.adam.",
+        "0d40a6d04d6b2404b59a81bc23aa6681fe20dcb0": "not applicable: derives a shared SWAIG token-signing key so several replicas agree, plus Dokku/Procfile deploy files. This app runs one process and app_secrets.py stores SIGNALWIRE_SWAIG_SECRET and exports it before any agent is built; the SDK reads it, so every agent already signs with a stable key across redeploys."
+      },
+      "notes": "Ported through c688ac6 (1080p dealer loops ee682dc, 16:9 frame + pre-connect placeholder c688ac6), replacing the old 720p clips. 0921dad (voice picker) and fddfc25 (themes) were intentionally not ported; see accounted_for. Reviewed 2026-11-25 through e85d801: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for. Reviewed through 934d50c (2026-11-25): dependency floors, .gitignore and the declined voice picker; nothing ported. Reviewed through 0d40a6d (2026-11-25): SWAIG signing key for replicas; not applicable."
+    },
+    "santa": {
+      "repo": "https://github.com/signalwire-demos/santa",
+      "reviewed_sha": "decac5e8ab730e277c8a97403b472e1064a8b64c",
+      "paths": {
+        "app.py": "experiences/santa/agent.py",
+        "web": "web/apps/santa",
+        "web/santa_idle.mp4": "web/santa/santa_idle.mp4",
+        "web/santa_talking.mp4": "web/santa/santa_talking.mp4",
+        "web/santa_idle2.mp4": null,
+        "web/simple-client.html": null
+      },
+      "accounted_for": {
+        "cd6b5f979daf87e142eef076f4e6b3891dc9df70": "declined-pending-owner (browser half); not applicable (Python half). app.py: SantaAIAgent (prompts, the three tools, mock catalog, CHRISTMAS_YEAR) is unchanged; the diff is the signalwire_agents -> signalwire import swap (already done here) plus moving upstream's handler registration and /get_token onto RestClient with lazy re-register and JSONResponse errors, which our port does not have (swx/provision.py + routes/api.py /api/token/santa already use RestClient and ensure the handler per mint). .env.example/requirements.txt are upstream deploy files we do not map. web/: index.html moves to @signalwire/js@4.0.0-rc.0, signalwire.js is deleted, and app.js is rewritten for the v4 API (new SW.SignalWire(StaticCredentialProvider), dial(address, opts), status$/remoteStream$/localStream$ RxJS subscriptions, call.self.mute, receive-only video with video:false so no camera prompt, hardened token fetch). Not ported, matching the cinebot and afterhours decisions to keep the hosted apps on @signalwire/client: the swap is a rewrite of startCall/hangup/disconnect/toggleMute (~200 lines), tests/e2e/fake-signalwire.js only stubs the @signalwire/client shape (async factory, client.dial({to}), session.on/start) so the santa contract spec and the app-santa.png baselines would need the fake extended to v4 and re-recorded, _bridge.js session clearing would need re-checking, and upstream pins rc.0 while the showcase surfaces pin and live-verified rc.2 (tests/test_sdk_pinned.py). Taking it means doing that for every hosted app at once with a live call. web/simple-client.html is a standalone upstream test page we never ported.",
+        "250532f888aa513a119dcc61dddb36b746f3b2de": "merge of cd6b5f9 (PR #1); nothing beyond it.",
+        "c7693a366eac11de9a52abf18257be8989121013": "upstream CI only (.github/workflows/preview.yml permissions); nothing to port.",
+        "0ddc09f5221a78cadfbdb780060f29ec4b03e2cf": "ported: COPPA age / parental-consent gate before the microphone opens (index.html markup, app.js requestCallWithConsent + sessionStorage consent, styles.css), privacy.html (rewritten for this app: tryit keeps the post-prompt envelope incl. call_log, so it says 'transcript and summary', not upstream's 'summary only'), prompt: search immediately, SHOWING_RESULT replaces SENDING_GIFT, NEVER ASK FOR CONTACT DETAILS; search_gifts child_age removed; option wording 1-3. Not ported: COPPA.md (upstream compliance notes; summarised in privacy.html and the README).",
+        "94569aea03e61903ac1615a861c479a6dcb3c9d4": "ported: STAY ON GIFTS prompt, check_nice_list only when asked, end_call_for_misuse tool (logs the signal only, hangs up), JSON abuse-check post prompt, 'not recorded' line in the gate. record_call=False was already true here (SantaAgent never set record_call). styles/app ?v=2 cache busters not needed: our static files revalidate by ETag.",
+        "6cb629e1a55c453e387f3828ed7034de14ba6acb": "not applicable: removes upstream's open GET /get_credentials. Our port never had it (no route returns SWML_BASIC_AUTH_PASSWORD).",
+        "8e4f03d58231f16dc47939d25f9ad6cecddfa914": "not ported (deploy docs + requirements floor): we pin signalwire-sdk==3.7.6, above the 3.5.0 security floor. SIGNALWIRE_SIGNING_KEY is an owner decision here: every agent in this process would start rejecting unsigned requests, and calls placed from a visitor's connected space are signed with THAT space's key, so enabling it needs a design first.",
+        "d35b7442dc8121125111c3b2d3a615e54a4d3d96": "ported: santa_idle.mp4 and santa_talking.mp4 replaced with the 960x540 faststart re-encodes (byte-identical to upstream), agent URLs carry ?v=2. santa_idle2.mp4 is not used here.",
+        "2fd97e2e3d8dde0752eb4a0eb15f94f722214e68": "partly ported: clicking a gift card sends the option as DTMF (roomSession.sendDigits; @signalwire/client has it). Declined: the @signalwire/js rc.5 pin (we load @signalwire/client).",
+        "bb1aa2767527feaeae9a9b8768142fc353d882f9": "not applicable to the file (web/simple-client.html was never ported), but its intent is ported: our app.js now dials video:false + negotiateVideo:true (recvonly), so no camera prompt.",
+        "bc40219fca7246725ea3895261652ffc2fd42b9c": "not applicable: web/simple-client.html was never ported."
+      },
+      "notes": "Also links out to santa.signalwire.io, but the agent and web app are local copies, so tracked. Reviewed through c7693a3 (2026-11-13): the agent logic is unchanged upstream and the Python SDK move was already done here; the @signalwire/js v4 browser rewrite of web/app.js is declined pending an owner decision on moving every hosted app off @signalwire/client (see accounted_for). Nothing ported. Reviewed through decac5e (2026-11-25): ported the 2026-11-17 upstream child-safety work (age gate, privacy page, no contact details, stay on gifts, misuse hang-up, abuse-check post prompt, no camera, smaller avatar clips, clickable gift cards). Needs one live call before publish to confirm the avatar still renders with receive-only video. See accounted_for."
+    },
+    "pathfinder": {
+      "repo": "https://github.com/signalwire-demos/pathfinder",
+      "reviewed_sha": "72b5d015f2748e11355f09ec25ec9b51db398436",
+      "paths": {
+        "app.py": "experiences/pathfinder/agent.py",
+        "goal_spec.py": "experiences/pathfinder/goal_spec.py",
+        "ids.py": "experiences/pathfinder/ids.py",
+        "nav_engine.py": "experiences/pathfinder/nav_engine.py",
+        "runlog.py": "experiences/pathfinder/runlog.py",
+        "tools.py": "experiences/pathfinder/tools.py",
+        "trees.py": "experiences/pathfinder/trees.py",
+        "verbal_policy.py": "experiences/pathfinder/verbal_policy.py",
+        "web": "web/apps/pathfinder"
+      },
+      "notes": "Upstream module layout not verified at seed time; unmapped files in a drift report mean the mapping needs extending, not that the change is irrelevant. See also tests/pathfinder_upstream_checks.py."
+    },
+    "pathfinder_ivr": {
+      "repo": "https://github.com/signalwire-demos/pathfinder",
+      "reviewed_sha": "72b5d015f2748e11355f09ec25ec9b51db398436",
+      "track": false,
+      "paths": {},
+      "notes": "Not upstream: local phone-tree fixture Pathfinder dials on-net (upstream dials real IVRs). Drift is reported under pathfinder."
+    },
+    "cabby": {
+      "repo": "https://github.com/signalwire-demos/cabby",
+      "reviewed_sha": "66b2ae9a6d4550763fa0feacbbd56baeb2f2e0fd",
+      "paths": {
+        "app.py": "experiences/cabby/agent.py",
+        "database.py": "experiences/cabby/database.py",
+        "places.py": "experiences/cabby/places.py",
+        "web": "web/apps/cabby"
+      },
+      "notes": "Upstream module layout not verified at seed time."
+    },
+    "cinebot": {
+      "repo": "https://github.com/signalwire-demos/cinebot",
+      "reviewed_sha": "ab6911e70f1ae4d3c869d319988c360b94c3b218",
+      "paths": {
+        "app.py": "experiences/cinebot/agent.py",
+        "tmdb_client.py": "experiences/cinebot/tmdb_client.py",
+        "web": "web/apps/cinebot"
+      },
+      "accounted_for": {
+        "297dcdb78d19e43c49bab5b6dde1723c44f8294d": "declined: README only.",
+        "c08decbd246638b20053286bc8fb9dce47161b6d": "no-op: only rewords a get_videos comment to drop an internal ticket reference; our comment never carried it.",
+        "1281ca8101169864ae726e2009d4b87dacc59ff4": "declined: /api/version build footer + bin/post_compile COMMIT stamping. Tied to upstream's own Dokku/buildpack/Docker deploy (SOURCE_VERSION, COMMIT file, git in the slug); the Showcase hosts cinebot inside its own app and frame.",
+        "8d1e85b48437d16948c817a66d095f14c80b4047": "declined-pending-owner: theme picker + Streaming theme (~520 lines of CSS, footer picker, pre-paint data-theme script) would change tests/e2e/__screenshots__/{desktop,phone}/app-cinebot.png baselines; needs an owner decision before any baseline is regenerated. README/.env.example/screenshot parts declined (docs only).",
+        "ab76214cc005dba37eaaff6023e217ba90358c00": "partly ported: get_videos refuses unless the caller's last call_log turn asked for a video (swaig_post_conversation on; utterance not logged), content_id given as a result position resolves to the TMDB id (get_videos, get_cast_crew, get_similar_content), tool/prompt wording 'wait to be asked', trailer iframe enablejsapi+origin, refine-once hold, allow=autoplay. Already had: video ranking before trimming (abdfcd8) and play-top-ranked (our get_videos always played videos[0]); year-filter fix N/A (our search_movie never parsed years, titles like 'Blade Runner 2049' pass through intact). Declined: RedactSecrets root-logger filter -- TMDBClient._get already raises a scrubbed TMDBRequestError 'from None', so no URL with the key reaches a log, and a root-logger filter installed at import would affect every agent in the shared process.",
+        "ab6911e70f1ae4d3c869d319988c360b94c3b218": "declined (not applicable): bumps upstream's @signalwire/js <script> pin to 4.0.0-rc.5. Our copy loads @signalwire/client + /apps/_bridge.js, not @signalwire/js (standing decision, see notes: move every hosted app at once, with a live call, or not at all). Nothing to port."
+      },
+      "notes": "Reviewed through ab76214. Ported 2262623, ad5914f and 802629c (upstream fixes from 2026-09-23). Deliberately kept the @signalwire/client SDK build instead of upstream's switch to the rc.3 browser SDK. 2026-11-13: ported ab76214's behavioral fixes (no unprompted trailer playback via call_log intent check, result-position content_id, YT IFrame API handshake + single hold refine, iframe allow=autoplay); its ranking fix was already here and its RedactSecrets filter is redundant with TMDBClient's scrubbed errors. Declined 297dcdb (README), c08decb (comment only), 1281ca8 (upstream-hosting build footer); 8d1e85b (theme picker) is pending an owner decision because it would move the cinebot visual-regression baselines. See accounted_for. Reviewed 2026-11-25 through ab6911e: the 2026-11-17 upstream @signalwire/js rc.5 pin bump does not apply to our @signalwire/client copy; see accounted_for."
+    },
+    "assistant_live": {
+      "repo": "https://github.com/signalwire-demos/personal-assistant",
+      "reviewed_sha": "d0d337aa48e4a5827f8d20906d15d801b20a2ed3",
+      "paths": {
+        "agent.py": "experiences/assistant_live/agent.py"
+      },
+      "notes": "Loosely modeled on upstream agent.py, trimmed to a voice-only in-memory agent; most upstream changes will not apply, but tool/prompt changes are worth a look. Reviewed through d0d337a (2026-11-13): e736a96 (the upstream signalwire_agents -> signalwire rename, merged 2026-09-25) only renames imports in agent.py and services/knowledge_service.py and bumps requirements; our agent already imports from signalwire, so nothing to port."
+    },
+    "assistant": {
+      "repo": "https://github.com/signalwire-demos/personal-assistant",
+      "reviewed_sha": "f777faa9e310a907847c2d70aad63e3d33bf3cc7",
+      "track": false,
+      "paths": {},
+      "notes": "Scripted-replay spotlight + link-out; the live port is assistant_live."
+    },
+    "veronica": {
+      "repo": "https://github.com/signalwire-demos/veronica",
+      "reviewed_sha": "31403893e056b79e524e9fe74a93227fe7586522",
+      "track": false,
+      "paths": {},
+      "notes": "Scripted-replay spotlight + link-out; no local copy of upstream code."
+    },
+    "workshop": {
+      "repo": "https://github.com/signalwire-demos/workshop",
+      "reviewed_sha": "1eed0373426b4628baa86bb79f212f4c13a60e76",
+      "paths": {},
+      "notes": "Hidden link-out, but experiences/workshop_steps/ is derived from the workshop's step agents, so tracked; no path mapping yet (every file shows unmapped)."
+    },
+    "postpromptviewer": {
+      "repo": "https://github.com/signalwire-demos/postpromptviewer",
+      "reviewed_sha": "8d4afcedb8df726fb73c141875390d77e5469f4f",
+      "track": false,
+      "paths": {},
+      "notes": "Link-out to postpromptviewer.signalwire.io; no local copy."
+    },
+    "qa_caller": {
+      "repo": "https://github.com/signalwire-demos/example",
+      "reviewed_sha": null,
+      "track": false,
+      "paths": {},
+      "notes": "Not a port: local live-QA caller bot (experiences/qa_caller). The registry's source_repo points at the generic example repo."
+    },
+    "housecall": {
+      "repo": "https://github.com/signalwire-demos/housecall",
+      "reviewed_sha": "80bf3a71a29c55ab4b077454393685e637a511e1",
+      "paths": {
+        "trenton.py": "experiences/housecall/agent.py",
+        "state_store.py": "experiences/housecall/state_store.py",
+        "mock_property_api.py": "experiences/housecall/mock_property_api.py",
+        "api_clients.py": "experiences/housecall/api_clients.py",
+        "config.py": "experiences/housecall/config.py",
+        "web/sounds": "web/housecall"
+      },
+      "notes": "Ported 2026-10-09 at 80bf3a7. Intentionally not ported: web/index.html, the admin dashboard (its /api/leads, /api/appointments and /api/call-log listed every caller's name and email unauthenticated), the standalone AgentServer, call recording, the pinned ai_model, the stderr SWML dump and per-call JSON files. Browser callers are keyed by showcase session; transfer/SMS are env-gated (HOUSECALL_AGENT_PHONE / HOUSECALL_SIGNALWIRE_PHONE_NUMBER). Upstream changes to web/index.html or the dashboard endpoints can be accounted_for without porting."
+    },
+    "penny": {
+      "repo": "https://github.com/signalwire/signalwire-python",
+      "subdir": "tutorial/full-guardrails-agent",
+      "reviewed_sha": "c3e34d52e07577ad2279ffe22ec424dce50659c6",
+      "paths": {
+        "tutorial/full-guardrails-agent/penny.py": "experiences/penny/agent.py",
+        "tutorial/full-guardrails-agent/workflow.py": "experiences/penny/workflow.py",
+        "tutorial/full-guardrails-agent/handlers.py": "experiences/penny/handlers.py",
+        "tutorial/full-guardrails-agent/reservations.py": "experiences/penny/reservations.py",
+        "tutorial/full-guardrails-agent/test_penny.py": "tests/test_penny.py"
+      },
+      "accounted_for": {
+        "f0bcf19b3d292fcb44765631f9eccb688a0c0125": "tests-only requirement (httpx2) and tutorial prose; our suite already runs under the app's own requirements.",
+        "73afac7e5bdc20d5d4c055a3a8d38f597f0823a5": "not applicable: renovate bump inside tutorial Dockerfile, which we do not port."
+      },
+      "notes": "Ported 2026-10-09 at the v3.5.1 tag (6bdf2eb). reservations.py and workflow.py are verbatim; handlers.py only switches to a package-relative import. agent.py is penny.py on the showcase mixin at /agents/penny: no ai_model pin, no fail-closed REQUIRED_ENV (app_secrets supplies basic auth and SIGNALWIRE_SWAIG_SECRET), and the K7QP4M/Rivera demo reservation is always on and restored every call. Not ported: Dockerfile, penny.sh, check_docs.py, .env.example, the tutorial chapters. Reviewed through c3e34d5 (2026-11-25): only a Dockerfile renovate bump."
+    },
+    "healthcare": {
+      "repo": "https://github.com/signalwire-demos/healthcare-front-desk",
+      "reviewed_sha": "075e20351ccc124651c73388285ea46c783e665e",
+      "track": false,
+      "paths": {},
+      "notes": "Reverse port: tryit is the source (experiences/riverside/, web/apps/healthcare/) and the signalwire-demos repo is a standalone copy made from it, so there is nothing upstream to pull. Listed for coverage only."
+    }
+  }
+}

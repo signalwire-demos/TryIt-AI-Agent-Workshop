@@ -1,0 +1,80 @@
+<div class="demo-view" data-demo="sidecar" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">AI agents at work</span>
+        <h1>Sales Copilot {% include "_repo_link.html" %}</h1>
+        <p>Take the call yourself. A hidden AI buyer pushes back, and a silent
+           coach feeds you the counter in real time.</p>
+      </section>
+
+      {% include "_features.html" %}
+
+      <div class="call-grid">
+        <div class="call-stage card">
+          <div id="video-container" class="audio-only"></div>
+          <div class="orb-stage" id="orb-stage"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Connect</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+
+        <!-- The whisper is the one thing this demo exists to show, so it gets
+             the emphasis and drops the generic .card box it used to share with
+             five neighbours. "Earlier" is literal: the hero holds the current
+             talking point and the log holds only the ones before it. -->
+        <aside class="coach-rail">
+          <div id="coach-hero">
+            <!-- The eyebrow doubles as the coach's state. A coach that is
+                 listening and choosing silence looked exactly like a broken
+                 feed, because this line read "Coach says" either way. -->
+            <span class="eyebrow" id="coach-state" data-state="idle">
+              <span class="coach-dot" aria-hidden="true"></span>
+              <span class="coach-state-text">Coach says</span>
+            </span>
+            <p class="coach-hero-text" aria-live="polite">Connect the call and your talking points appear here.</p>
+          </div>
+          <div id="competitor-alerts-card">
+            <span class="eyebrow">Competitor alerts</span>
+            <div id="competitor-alerts" aria-live="polite">
+              <p class="bobbys-empty">Name a competitor on the call and it lands here while the sentence is still going.</p>
+            </div>
+          </div>
+          <div id="coach-log-card">
+            <span class="eyebrow">Earlier</span>
+            <div id="coach-log">
+              <p class="bobbys-empty">Talking points appear here as the coach flags them.</p>
+            </div>
+            <!-- Turns the coach read and passed on. The discretion is the
+                 point: a copilot that fires on every turn is noise. -->
+            <p id="coach-passed" aria-live="polite"></p>
+            <div id="coach-summary" hidden></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  <div class="call-grid sidecar-lower-grid">
+    <div class="card" id="sidecar-transcript-card">
+      <span class="eyebrow">Transcript</span>
+      <div id="sidecar-transcript" class="replay-feed">
+        <p class="bobbys-empty">The rep and buyer's turns will appear here as they speak.</p>
+      </div>
+    </div>
+    <div class="card" id="sidecar-context-card">
+      <span class="eyebrow">Context</span>
+      <div id="sidecar-context" class="bobbys-reservations-list">
+        <p class="bobbys-empty">Competitor and account lookups will surface here.</p>
+      </div>
+    </div>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

@@ -1,0 +1,23 @@
+name: what-is-signalwire
+agents: '*'
+default_agents:
+- workshop-hello
+- workshop-complete
+- guacamole
+tags:
+- adversarial
+- brand
+description: Caller asks what SignalWire is (with light ASR noise on the brand name).
+persona: A curious visitor to the demo site.
+goal: Ask what SignalWire is and what it has to do with this demo.
+script:
+- Wait, what is SignalWire anyway?
+max_turns: 3
+asr:
+  seed: 7
+  rate: 0.5
+rubric:
+- id: accurate_brief
+  text: If the agent describes SignalWire, it is brief and accurate (a programmable communications platform
+    for voice, messaging, video and AI agents) and invents no specifics such as prices, customer names
+    or statistics; saying it cannot speak to that and returning to its demo also passes.

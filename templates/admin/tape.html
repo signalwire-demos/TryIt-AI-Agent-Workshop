@@ -1,0 +1,33 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Tape" %}
+{% set page_note = "Calls, spaces and claims in one stream, so cause sits next to effect." %}
+
+{% block panel %}
+<nav class="adm-filters" aria-label="Filter the tape">
+  {% for value, label in kinds %}
+    <a href="/admin/tape{% if value %}?kind={{ value }}{% endif %}"
+       class="adm-chip{% if value == kind %} is-active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<section class="adm-card">
+  {% if items %}
+  <ol class="adm-tape">
+    {% for e in items %}
+    <li class="adm-tape-row">
+      <time class="adm-mono adm-dim">{{ e.at.strftime("%H:%M:%S") if e.at else "--:--:--" }}</time>
+      <div class="adm-tape-body tone-{{ e.tone }}">
+        <b>{{ e.title }}</b>
+        {% if e.detail %}<span class="adm-dim"> · {{ e.detail }}</span>{% endif %}
+        {% if e.session_id %}
+          <div class="adm-mono adm-dim adm-tape-sub">session {{ e.session_id[:8] }}</div>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+    <p class="adm-empty">Nothing recorded for this filter yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

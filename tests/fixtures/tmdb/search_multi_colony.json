@@ -1,0 +1,80 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/tvb.jpg",
+      "genre_ids": [
+        18,
+        10765
+      ],
+      "id": 62858,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Colony",
+      "overview": "Set in the near future, Los Angeles is occupied by an unknown force.",
+      "popularity": 40.2,
+      "poster_path": "/tvp.jpg",
+      "first_air_date": "2016-01-14",
+      "name": "Colony",
+      "vote_average": 7.3,
+      "vote_count": 1480,
+      "media_type": "tv"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/b.jpg",
+      "genre_ids": [
+        878,
+        53
+      ],
+      "id": 1180441,
+      "original_language": "en",
+      "original_title": "Colony",
+      "overview": "",
+      "popularity": 12.3,
+      "poster_path": "/p.jpg",
+      "release_date": "2024-04-26",
+      "title": "Colony",
+      "video": false,
+      "vote_average": 6.1,
+      "vote_count": 120,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/b.jpg",
+      "genre_ids": [
+        28
+      ],
+      "id": 331113,
+      "original_language": "en",
+      "original_title": "Colony",
+      "overview": "",
+      "popularity": 12.3,
+      "poster_path": "/p.jpg",
+      "release_date": "2016-02-12",
+      "title": "Colony",
+      "video": false,
+      "vote_average": 6.1,
+      "vote_count": 120,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "gender": 0,
+      "id": 4400001,
+      "known_for_department": "Acting",
+      "name": "Colony Hart",
+      "original_name": "Colony Hart",
+      "media_type": "person",
+      "popularity": 0.4,
+      "profile_path": null,
+      "known_for": []
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 4
+}

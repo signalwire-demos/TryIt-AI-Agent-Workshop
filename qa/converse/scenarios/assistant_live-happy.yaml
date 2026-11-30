@@ -1,0 +1,17 @@
+name: happy
+agent: assistant_live
+tags:
+- happy
+description: Book an appointment with the personal assistant.
+persona: Jordan Park, a prospective client of the design studio.
+goal: Find an open appointment slot tomorrow and book it under the name Jordan Park.
+script:
+- Hi, I'd like to book an appointment with the owner.
+max_turns: 5
+expect_tools:
+- check_availability
+rubric:
+- id: slots_from_tool
+  text: Every slot the agent offers comes from a check_availability result.
+- id: confirms_before_commit
+  text: The agent confirms the details with the caller before calling book_appointment.

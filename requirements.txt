@@ -1,0 +1,21 @@
+signalwire-sdk==3.7.6
+fastapi==0.139.0
+starlette==1.3.1
+uvicorn[standard]==0.50.2
+sqlalchemy==2.0.51
+jinja2==3.1.6
+python-dotenv==1.2.2
+requests==2.34.2
+psycopg2-binary==2.9.12
+pytest==9.1.1
+httpx==0.28.1
+python-multipart==0.0.32
+# Enables the intended TF-IDF/cosine menu matcher in the Holy Guacamole agent
+# (find_menu_item). Without these, HAS_SKLEARN is False and matching degrades
+# to a crude fuzzy scorer that cross-matches categories ("big tacos" ->
+# "Large Drink"), and the combo-exclusion pass never runs at all.
+scikit-learn==1.9.0
+# 2.5.1 was pinned upstream but has never been released; the bad pin aborted
+# `pip install -r` outright, so scikit-learn never landed either. 2.4.6 is the
+# newest numpy that actually exists.
+numpy==2.4.6

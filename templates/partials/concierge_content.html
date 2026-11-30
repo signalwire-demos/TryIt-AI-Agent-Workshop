@@ -1,0 +1,73 @@
+<div class="demo-view" data-demo="concierge" data-video="true">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">Experience 01</span>
+        <h1>Meet your guide {% include "_repo_link.html" %}</h1>
+        <p>Press Call and talk to Sigmond, our AI concierge. This is a live
+           SignalWire agent answering over WebRTC from your browser. No phone,
+           no downloads, no credentials.</p>
+      </section>
+
+      {% include "_features.html" %}
+
+      <div class="call-grid">
+        <div class="call-stage card" style="padding: 0; overflow: hidden">
+          <div id="video-container">
+            <div class="placeholder"><video src="https://mcdn.signalwire.com/videos/2026_sigmond_idle_1080.mp4" poster="/static/sigmond.png" autoplay muted loop playsinline preload="auto" aria-label="Sigmond"></video></div>
+          </div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call Sigmond</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card" id="live-panel">
+            <span class="eyebrow">Live during the call</span>
+            <h3>What Sigmond is doing</h3>
+            <ul id="pillar-list">
+              <li data-pillar="ai_agents">AI agents at work</li>
+              <li data-pillar="beyond_ai">Beyond AI</li>
+              <li data-pillar="observability">Post-call intelligence</li>
+            </ul>
+            <div id="profile-box" hidden>
+              <span class="eyebrow">Your profile</span>
+              <dl id="profile-fields"></dl>
+            </div>
+          </div>
+          <div class="card handoff-banner" id="handoff-banner" hidden>
+            <span class="eyebrow">Live orchestration</span>
+            <p id="handoff-text"></p>
+          </div>
+          <div class="card" id="recommended-panel" hidden>
+            <span class="eyebrow">Recommended for you</span>
+            <div id="recommended-list" class="recommended-list"></div>
+          </div>
+          <div class="card" id="captured-panel" hidden>
+            <span class="eyebrow">After the call</span>
+            <h3>What the AI captured</h3>
+            <div id="obs-metrics" class="obs-metrics"></div>
+            <div id="obs-summary" class="obs-summary"></div>
+            <div id="obs-recording" class="obs-recording"></div>
+            <details class="obs-timeline-wrap" open>
+              <summary>Conversation timeline</summary>
+              <ol id="obs-timeline" class="obs-timeline"></ol>
+            </details>
+            <details class="obs-data-wrap">
+              <summary>Structured data</summary>
+              <pre id="captured-json"></pre>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

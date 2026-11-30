@@ -1,0 +1,106 @@
+# Nightly checks. Each check is its own job below; they run in parallel and
+# fail independently.
+#
+# ---------------------------------------------------------------------------
+# ADDING A NIGHTLY JOB: append another entry under `jobs:` (copy the shape of
+# upstream-drift: checkout, setup-python, run, report). Keep jobs
+# independent -- no `needs:` -- so one red check never hides another. If a new
+# job needs more than `contents: read` + `issues: write`, set `permissions:`
+# on that job, not here.
+# ---------------------------------------------------------------------------
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 7 * * *"   # daily 07:23 UTC (off the hour: cron is congested at :00)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  # Are our ports of signalwire-demos repos behind upstream? Blackjack's
+  # 720p clips and cinebot's missing fixes were both upstream fixes we never
+  # noticed. See scripts/upstream_drift.py and docs/upstream_ports.json.
+  upstream-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # The script is stdlib-only, so no pip install. Cache the shallow
+      # upstream clones between nights; a cache miss just means re-cloning.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/showcase-upstream
+          key: showcase-upstream-${{ github.run_id }}
+          restore-keys: showcase-upstream-
+      - name: Check upstream drift
+        id: drift
+        env:
+          # Optional secret. Unset expands to "" and the script skips Slack;
+          # the issue step below takes over as the notification.
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          set +e
+          python scripts/upstream_drift.py --slack-webhook "$SLACK_WEBHOOK_URL"
+          code=$?
+          # Second pass reuses the just-fetched cache; it only feeds the issue.
+          python scripts/upstream_drift.py --json > drift.json
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "slack=$([ -n "$SLACK_WEBHOOK_URL" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Open or update the drift issue (no Slack webhook configured)
+        if: steps.drift.outputs.code != '0' && steps.drift.outputs.slack == 'no'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('drift.json', 'utf8'));
+            const bad = data.reports.filter(r => r.status !== 'clean');
+            const keys = bad.map(r => r.key).sort();
+            const title = `Upstream drift: ${keys.join(', ')}`;
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const lines = [`Nightly drift check found ported demos behind their signalwire-demos upstream. Run: ${run}`, ''];
+            for (const r of bad) {
+              lines.push(`### ${r.key} (${r.status})`, `${r.repo}`);
+              if (r.error) lines.push('', '`' + r.error + '`');
+              for (const c of r.commits) lines.push(`- \`${c.sha.slice(0, 7)}\` ${c.date.slice(0, 10)} ${c.author}: ${c.subject}`);
+              if (r.files.length) {
+                lines.push('', '<details><summary>changed files</summary>', '');
+                for (const f of r.files) lines.push(`- \`${f.upstream}\` -> ${f.local ? '`' + f.local + '`' : '(no local mapping)'}`);
+                lines.push('', '</details>');
+              }
+              lines.push('');
+            }
+            lines.push('Port what we want, then bump `reviewed_sha` (or list declined commits under `accounted_for`) in `docs/upstream_ports.json`.');
+            const body = lines.join('\n').slice(0, 60000);
+            // Reuse the one open drift issue (titles change as the set of
+            // drifting demos changes, so match on the prefix).
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', per_page: 100,
+            });
+            const existing = issues.find(i => i.title.startsWith('Upstream drift:') && !i.pull_request);
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: existing.number, title, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body,
+              });
+            }
+      - name: Fail the job on drift
+        if: steps.drift.outputs.code != '0'
+        run: |
+          echo "upstream_drift.py exited ${{ steps.drift.outputs.code }} (1 = drift, 2 = an upstream could not be checked)"
+          exit 1

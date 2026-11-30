@@ -1,0 +1,98 @@
+# SDK canary: does the NEWEST signalwire-sdk still pass our suite?
+#
+# requirements.txt pins signalwire-sdk (3.7.6 since 2026-11) on purpose. The pin keeps
+# production stable, but it also means we learn about an incompatible SDK only
+# when someone bumps it -- usually in a hurry, for an unrelated fix. This job
+# installs the pin set, upgrades just signalwire-sdk to the latest release,
+# and runs the suite weekly, so the breakage is known (and filed) long before
+# anyone needs the upgrade.
+#
+# History: 3.4.x/3.5.1 validate a step's set_functions() names against
+# registered SWAIG tools and do not reserve the platform-native
+# `get_visual_input`, which the finale video step scopes to; that failed 22
+# tests. experiences/common.py now adds the name to the SDK's reserved set
+# (tests/test_sdk_native_tools.py), which let the pin move to 3.5.1 (2026-10)
+# and on to 3.7.6 (2026-11) once this canary showed 3.7.x failing only the pin check.
+# If a release renames or removes that set, this canary is where it shows.
+#
+# Run the same check locally with scripts/sdk_canary.sh.
+name: SDK canary
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC (off the hour: cron is congested at :00)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sdk-canary
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Upgrade signalwire-sdk to latest
+        id: sdk
+        run: |
+          set -euo pipefail
+          pip install -U signalwire-sdk
+          version=$(python -c "from importlib.metadata import version; print(version('signalwire-sdk'))")
+          echo "Testing signalwire-sdk $version (pinned: $(grep -i '^signalwire-sdk' requirements.txt))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: pytest against latest SDK
+        id: pytest
+        run: |
+          set -o pipefail
+          python -m pytest -q 2>&1 | tee pytest.log
+      - name: Open or update the canary issue
+        if: failure() && steps.pytest.outcome == 'failure'
+        uses: actions/github-script@v7
+        env:
+          SDK_VERSION: ${{ steps.sdk.outputs.version }}
+        with:
+          script: |
+            const fs = require('fs');
+            const version = process.env.SDK_VERSION || 'unknown';
+            const log = fs.existsSync('pytest.log') ? fs.readFileSync('pytest.log', 'utf8') : '';
+            // Issue bodies cap at 65536 chars; the tail (short test summary
+            // + counts) is the useful part anyway.
+            const tail = log.split('\n').slice(-120).join('\n').slice(-60000);
+            const title = `signalwire-sdk canary: ${version} breaks the suite`;
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              `The weekly canary installed **signalwire-sdk ${version}** over the pinned requirements and the suite failed.`,
+              '', `Run: ${run}`, '',
+              'Tail of the pytest output:', '', '```', tail, '```',
+            ].join('\n');
+            // One issue per SDK version: re-runs update it instead of piling up.
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', per_page: 100,
+            });
+            const existing = issues.find(i => i.title === title && !i.pull_request);
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: existing.number, body,
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: existing.number, body: `Still failing: ${run}`,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body,
+              });
+            }

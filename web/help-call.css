@@ -1,0 +1,175 @@
+/* Workshop help call UI (web/help-call.js). Colors come from the page's --sw-* tokens
+   (templates/workshop.html), with the same values as fallbacks. Every selector sits under .hcw-.
+   .hcw-modal: the video call (z 9600, level with tryit's own call overlay).
+   .hcw-inline: the voice live row inside the help card's call area. */
+.hcw-modal, .hcw-inline {
+  --hcw-surface: var(--sw-card, #181a28); --hcw-raised: var(--sw-card-2, #222436); --hcw-overlay: rgba(14, 14, 24, .94);
+  --hcw-text: var(--sw-text-bright, #f0f0f4); --hcw-text-2: var(--sw-text, #e8e8ec); --hcw-muted: var(--sw-text-dim, #a0a0aa);
+  --hcw-border: rgba(255, 255, 255, .12); --hcw-border-strong: #73737e; /* control boundaries; the .12 alpha border is for dividers only */
+  --hcw-hover: rgba(255, 255, 255, .06);
+  --hcw-input: #2a2a2e; --hcw-blue: var(--sw-blue, #044EF4);
+  --hcw-destructive: #dc2626; --hcw-destructive-hover: #b91c1c; --hcw-error: #ef4444;
+  --hcw-fuchsia: var(--sw-magenta, #F72A72); --hcw-ring: 0 0 0 3px rgba(4, 78, 244, .3);
+  --hcw-mono: "JetBrains Mono", ui-monospace, monospace;
+  --hcw-body: Lexend, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--hcw-body);
+}
+
+/* ---- Modal (video) ---- */
+.hcw-modal {
+  position: fixed; inset: 0; z-index: 9600; display: flex; align-items: center; justify-content: center;
+  background: var(--hcw-overlay);
+}
+.hcw-modal[hidden] { display: none; }
+body.hcw-modal-open { overflow: hidden; }
+.hcw-modal-card {
+  width: min(1040px, calc(94vw / var(--hcw-z, 1))); max-height: calc(90vh / var(--hcw-z, 1)); overflow: auto; padding: 0 0 12px;
+  background: var(--hcw-raised); color: var(--hcw-text); border: 1px solid var(--hcw-border);
+  border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .5); font-size: 14px; line-height: 1.5;
+}
+.hcw-modal-card:focus { outline: none; }
+.hcw-modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 18px; border-bottom: 1px solid var(--hcw-border);
+}
+.hcw-modal-title { font-weight: 600; font-size: 15px; color: var(--hcw-text); }
+.hcw-modal-status { font-size: 13px; color: var(--hcw-muted); text-align: right; }
+.hcw-modal-status.is-err { color: var(--hcw-text); }
+/* Error shows as a status-color marker, not as small colored text. */
+.hcw-modal-status.is-err::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%;
+  background: var(--hcw-error);
+}
+
+/* The SDK negotiates media here, out of sight; the stage is the one visible pane. */
+.hcw-sdk-sink { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+
+.hcw-stage { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; background: var(--hcw-surface); }
+/* Capped on width from a height budget, so the 16:9 pane never pushes Mute/End off the card. */
+.hcw-video {
+  position: relative; width: 100%; max-width: calc(58vh * 16 / 9 / var(--hcw-z, 1)); margin: 0 auto;
+  aspect-ratio: 16 / 9; border-radius: 8px; background: var(--hcw-surface); overflow: hidden;
+}
+.hcw-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hcw-video video[hidden] { display: none; }
+.hcw-poster {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; text-align: center; padding: 12px; background: var(--hcw-raised);
+}
+.hcw-poster-mark {
+  display: grid; place-items: center; width: clamp(48px, 14vh, 96px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--hcw-blue); color: #fff; font-weight: 600; font-size: clamp(24px, 7vh, 48px);
+}
+.hcw-poster-name { font-weight: 600; font-size: 16px; color: var(--hcw-text); }
+.hcw-poster-sub { color: var(--hcw-muted); font-size: 13px; }
+
+.hcw-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 18px 0; }
+.hcw-meters { display: flex; align-items: center; gap: 6px; }
+.hcw-meter-label, .hcw-dev, .hcw-inline .hcw-lane-label {
+  font-family: var(--hcw-mono); font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .14em; color: var(--hcw-muted);
+}
+.hcw-meter { width: 60px; height: 14px; background: var(--hcw-hover); border-radius: 4px; }
+.hcw-dev { display: flex; align-items: center; gap: 6px; }
+.hcw-dev[hidden] { display: none; }
+.hcw-dev select {
+  max-width: 190px; background: var(--hcw-input); color: #fff; border: 1px solid var(--hcw-border-strong);
+  border-radius: 8px; padding: 4px 8px; font: 13px var(--hcw-body); letter-spacing: 0; text-transform: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.hcw-mute, .hcw-end { font: 600 13px var(--hcw-body); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease; }
+.hcw-mute { margin-left: auto; background: transparent; color: #fff; border: 1px solid var(--hcw-border-strong); }
+.hcw-mute:hover { background: var(--hcw-hover); }
+/* Muted is the active state: fuchsia border, white text. */
+.hcw-mute.is-muted { border-color: var(--hcw-fuchsia); background: var(--hcw-hover); }
+.hcw-end { background: var(--hcw-destructive); color: #fff; border: 0; }
+.hcw-end:hover { background: var(--hcw-destructive-hover); }
+.hcw-mute:disabled, .hcw-end:disabled { background: #333338; color: #73737e; border-color: transparent; cursor: default; }
+.hcw-modal button:focus-visible, .hcw-modal select:focus-visible {
+  outline: none; border-color: var(--hcw-blue); box-shadow: var(--hcw-ring);
+}
+
+/* Phones: a full-screen sheet, controls pinned at the bottom, 48px touch targets. */
+@media (max-width: 768px) {
+  .hcw-modal { align-items: stretch; background: var(--hcw-surface); }
+  .hcw-modal-card { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none;
+    display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0); }
+  .hcw-stage { flex: 1 1 auto; align-content: center; }
+  .hcw-video { max-width: 100%; }
+  .hcw-bar { margin-bottom: 8px; }
+  .hcw-mute { margin-left: 0; }
+  .hcw-mute, .hcw-end, .hcw-dev select { min-height: 48px; }
+  .hcw-dev select { max-width: 42vw; }
+}
+
+/* ---- Inline live row (audio) ----
+   [HELP ||||] [YOU ||||]            (mic) [mic v] [speaker v]
+   The page's call button or orb starts and ends the call; this row sits under a divider in
+   the same strip and exists only while connected. */
+.hcw-inline .hcw-callbar {
+  flex-basis: 100%; display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hcw-border);
+}
+.hcw-inline .hcw-callbar[hidden] { display: none; }
+.hcw-inline .hcw-lane { display: inline-flex; align-items: center; gap: 8px; }
+.hcw-inline .hcw-wave { width: 64px; height: 28px; }
+.hcw-inline .hcw-devices { display: inline-flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; min-width: 0; }
+
+/* Mute: a round secondary icon button. Muted gets the fuchsia active border. */
+.hcw-inline .hcw-mute-toggle {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; flex-shrink: 0;
+  border-radius: 100px; cursor: pointer; background: transparent;
+  border: 1px solid var(--hcw-border-strong); color: var(--hcw-text-2);
+  transition: background .15s ease, border-color .15s ease;
+}
+.hcw-inline .hcw-mute-toggle svg { width: 16px; height: 16px; display: block; }
+.hcw-inline .hcw-mute-toggle:hover { background: var(--hcw-hover); }
+.hcw-inline .hcw-mute-toggle .hcw-mute-off { display: none; }
+.hcw-inline .hcw-mute-toggle[aria-pressed="true"] { border-color: var(--hcw-fuchsia); background: var(--hcw-hover); color: #fff; }
+.hcw-inline .hcw-mute-toggle[aria-pressed="true"] .hcw-mute-on { display: none; }
+.hcw-inline .hcw-mute-toggle[aria-pressed="true"] .hcw-mute-off { display: block; }
+.hcw-inline .hcw-mute-toggle:focus-visible { outline: none; border-color: var(--hcw-blue); box-shadow: var(--hcw-ring); }
+
+/* Device pills: input tokens, leading icon, native select with a chevron. */
+.hcw-inline .hcw-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 4px 0 10px;
+  background: var(--hcw-input); border: 1px solid var(--hcw-border-strong); border-radius: 100px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.hcw-inline .hcw-pill[hidden] { display: none; }
+.hcw-inline .hcw-pill:hover { border-color: var(--hcw-muted); }
+.hcw-inline .hcw-pill-icon { display: grid; place-items: center; color: var(--hcw-muted); flex-shrink: 0; }
+.hcw-inline .hcw-pill-icon svg { width: 14px; height: 14px; display: block; }
+.hcw-inline .hcw-select {
+  appearance: none; -webkit-appearance: none; height: 100%; max-width: 150px; min-width: 0; padding: 0 24px 0 0;
+  background: transparent url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a0a0aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border: 0; color: #fff; font: 12px/1 var(--hcw-body);
+  cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.hcw-inline .hcw-select option { background: var(--hcw-input); color: #fff; }
+.hcw-inline .hcw-select:focus { outline: none; }
+.hcw-inline .hcw-pill:focus-within { border-color: var(--hcw-blue); box-shadow: var(--hcw-ring); }
+@media (max-width: 768px) {
+  .hcw-inline .hcw-mute-toggle { width: 48px; height: 48px; }
+  .hcw-inline .hcw-pill { height: 48px; }
+}
+@media (max-width: 480px) {
+  .hcw-inline .hcw-devices { margin-left: 0; width: 100%; }
+  .hcw-inline .hcw-pill { flex: 1 1 130px; }
+  .hcw-inline .hcw-select { max-width: none; width: 100%; }
+}
+/* Narrow containers (the Workshop help card, about 290px usable): the meters share one line, the
+   mute toggle and the MIC and SPEAKER pills share the next, each pill taking an equal share
+   and truncating its device name instead of being clipped. Needs the page's call area to be a
+   size container; wide rows (version cards) are untouched. */
+@container (max-width: 360px) {
+  .hcw-inline .hcw-callbar { gap: 8px 12px; min-width: 0; }
+  .hcw-inline .hcw-lane { gap: 6px; }
+  .hcw-inline .hcw-wave { width: 44px; height: 24px; }
+  .hcw-inline .hcw-devices { flex: 0 0 100%; width: 100%; min-width: 0; margin-left: 0; flex-wrap: nowrap; gap: 6px; }
+  .hcw-inline .hcw-mute-toggle { width: 48px; height: 48px; }
+  .hcw-inline .hcw-pill { flex: 1 1 0; min-width: 0; height: 48px; }
+  .hcw-inline .hcw-select { width: 100%; max-width: none; min-width: 0; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) { .hcw-modal *, .hcw-inline * { transition: none !important; animation: none !important; } }

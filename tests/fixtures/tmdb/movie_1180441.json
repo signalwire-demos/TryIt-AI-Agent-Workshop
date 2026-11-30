@@ -1,0 +1,206 @@
+{
+  "adult": false,
+  "backdrop_path": "/b.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    },
+    {
+      "id": 53,
+      "name": "Thriller"
+    }
+  ],
+  "homepage": "",
+  "id": 1180441,
+  "imdb_id": "tt1180441",
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "Colony",
+  "overview": "A survivor on a hostile planet discovers the colony was never meant to be found.",
+  "popularity": 18.4,
+  "poster_path": "/p.jpg",
+  "production_companies": [
+    {
+      "id": 1,
+      "logo_path": null,
+      "name": "Studio",
+      "origin_country": "US"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "US",
+      "name": "United States of America"
+    }
+  ],
+  "release_date": "2024-04-26",
+  "revenue": 0,
+  "runtime": 97,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": ""
+    }
+  ],
+  "status": "Released",
+  "tagline": "The last colony has a secret.",
+  "title": "Colony",
+  "video": false,
+  "vote_average": 5.9,
+  "vote_count": 212,
+  "credits": {
+    "cast": [
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 5000,
+        "known_for_department": "Acting",
+        "name": "Actor One",
+        "original_name": "Actor One",
+        "popularity": 3.2,
+        "profile_path": null,
+        "cast_id": 0,
+        "character": "Lead",
+        "credit_id": "cr0",
+        "order": 0
+      }
+    ],
+    "crew": [
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 9000,
+        "known_for_department": "Directing",
+        "name": "Director One",
+        "original_name": "Director One",
+        "popularity": 2.0,
+        "profile_path": null,
+        "credit_id": "cw1",
+        "department": "Directing",
+        "job": "Director"
+      }
+    ]
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Clip 1",
+        "key": "cLiPcOlOnY1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Clip",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cc1"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Clip 2",
+        "key": "cLiPcOlOnY2",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Clip",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cc2"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Clip 3",
+        "key": "cLiPcOlOnY3",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Clip",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cc3"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Clip 4",
+        "key": "cLiPcOlOnY4",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Clip",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cc4"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Behind the Scenes",
+        "key": "fEaTcOlOnY1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Featurette",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cf1"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Making of",
+        "key": "fEaTcOlOnY2",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Featurette",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "cf2"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Trailer",
+        "key": "tRaIlErCoLoNy",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "ct1"
+      }
+    ]
+  },
+  "similar": {
+    "page": 1,
+    "results": [],
+    "total_pages": 0,
+    "total_results": 0
+  },
+  "images": {
+    "backdrops": [],
+    "logos": [],
+    "posters": []
+  },
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "release_dates": [
+          {
+            "certification": "R",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2024-04-26T00:00:00.000Z",
+            "type": 3
+          }
+        ]
+      }
+    ]
+  }
+}

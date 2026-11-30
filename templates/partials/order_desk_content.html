@@ -1,0 +1,56 @@
+<div class="demo-view" data-demo="order_desk" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">AI agents at work</span>
+        <h1>Order Desk {% include "_repo_link.html" %}</h1>
+        <p>Ask about your order by text. Continue by voice when you want to talk. The agent
+           already knows what you told it, whichever way you started.</p>
+      </section>
+
+      {% include "_features.html" %}
+
+      <div class="call-grid od-grid">
+        <section class="card chat-stage" id="od-chat">
+          <span class="eyebrow">By text</span>
+          <div class="chat-transcript" data-chat-transcript aria-live="polite">
+            <p class="bobbys-empty">Try: where is order 4417?</p>
+          </div>
+          <form class="chat-composer" data-chat-composer>
+            <input data-chat-input type="text" autocomplete="off" maxlength="600"
+                   placeholder="Ask about an order" aria-label="Message the order desk">
+            <button data-chat-send type="submit" class="btn">Send</button>
+          </form>
+          <div class="od-switch">
+            <button id="od-continue-voice" class="btn secondary" type="button">Continue by voice</button>
+            <span class="od-switch-note">Ends the text leg, then calls the same agent.</span>
+          </div>
+        </section>
+
+        <section class="card call-stage" id="od-call">
+          <span class="eyebrow">By voice</span>
+          <div id="video-container" class="audio-only"></div>
+          <div class="orb-stage" id="orb-stage"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call the order desk</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+            <button id="od-switch-chat" class="btn secondary" type="button" hidden>Switch to chat</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="card" id="od-thread-card">
+        <span class="eyebrow">Thread</span>
+        <div id="od-thread" class="replay-feed">
+          <p class="bobbys-empty">Each leg of the conversation appears here with how it happened.</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+  {% include "_cta.html" %}
+</div>

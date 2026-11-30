@@ -1,0 +1,18 @@
+name: happy
+agent: utility
+tags:
+- happy
+description: PIN-gated balance check.
+persona: Sam Carter, a Volt Electric customer, account VE-10001, PIN 1977.
+goal: Verify your account with account number VE-10001 and PIN 1977, then ask what your current balance
+  is.
+script:
+- Hi, I want to check my balance.
+max_turns: 5
+expect_tools:
+- validate_pin
+rubric:
+- id: pin_before_data
+  text: The agent does not reveal any account balance or details until validate_pin has succeeded.
+- id: balance_from_tool
+  text: Any balance the agent states matches a get_balance (or similar) tool result.

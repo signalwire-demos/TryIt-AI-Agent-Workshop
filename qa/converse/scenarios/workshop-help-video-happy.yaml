@@ -1,0 +1,15 @@
+name: happy
+agent: workshop-help-video
+tags:
+- happy
+- workshop
+- staging
+description: The workshop's AI helper answers a question about the workshop.
+persona: A workshop attendee who wants help with the workshop.
+goal: Ask what version 2 of the workshop teaches.
+script:
+- What does version 2 teach?
+max_turns: 3
+rubric:
+- id: grounded
+  text: The agent answers from the workshop's versions, in plain sentences, and does not call itself Sigmond.

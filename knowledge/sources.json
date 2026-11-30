@@ -1,0 +1,15 @@
+{
+  "docs_repo": "https://github.com/signalwire/docs",
+  "docs_sha": "95b25ef40569cd18c63043e96fd872683e96fce1",
+  "built_at": "2026-10-12T17:18:59+00:00",
+  "chunks": 2167,
+  "sections": {
+    "Overview": 1,
+    "Platform": 641,
+    "SWML": 410,
+    "Call Flow Builder": 43,
+    "Compatibility API": 222,
+    "Server SDK guides": 286,
+    "Agents SDK reference": 564
+  }
+}

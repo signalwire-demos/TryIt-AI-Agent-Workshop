@@ -1,0 +1,56 @@
+# Live voice QA: an AI caller phones every demo on-net and grades the calls.
+# Each scenario is a real ~1-3 minute call billed to the deployment's house
+# space (about 18 calls for the full suite), so this is manual by default.
+name: live-qa
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "One registry key (e.g. ginos). Empty runs the full suite."
+        required: false
+        default: ""
+      cross_cutting:
+        description: "Include prompt_and_pray / medical_refusal in the suite"
+        type: boolean
+        default: true
+  # Nightly, once the cost is agreed:
+  # schedule:
+  #   - cron: "0 9 * * *"
+
+concurrency:
+  group: live-qa
+  cancel-in-progress: false
+
+jobs:
+  live-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Run live QA
+        env:
+          TRYIT_BASE_URL: ${{ secrets.TRYIT_BASE_URL }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          TARGET: ${{ github.event.inputs.target }}
+          CROSS: ${{ github.event.inputs.cross_cutting }}
+        run: |
+          if [ -n "$TARGET" ]; then
+            python scripts/live_call_qa.py --target "$TARGET" --out qa-report/live-qa
+          elif [ "$CROSS" = "false" ]; then
+            python scripts/live_call_qa.py --suite --no-cross-cutting --out qa-report/live-qa
+          else
+            python scripts/live_call_qa.py --suite --out qa-report/live-qa
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-qa-report
+          path: qa-report/
+          if-no-files-found: warn

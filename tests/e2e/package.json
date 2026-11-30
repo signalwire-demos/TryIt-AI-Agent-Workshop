@@ -1,0 +1,14 @@
+{
+  "name": "tryit-e2e",
+  "private": true,
+  "description": "Browser contract + visual regression tests for the hosted demo UIs",
+  "scripts": {
+    "test": "playwright test",
+    "test:contract": "playwright test contract.spec.js",
+    "test:visual": "playwright test visual.spec.js",
+    "test:update": "playwright test visual.spec.js --update-snapshots"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.56.0"
+  }
+}

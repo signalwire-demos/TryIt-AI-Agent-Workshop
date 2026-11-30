@@ -1,0 +1,82 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Validator" %}
+{% set page_note = "Runs the SDK's swaig-test CLI against every agent, the same way a deployment loads it." %}
+
+{% block headaside %}
+<div class="adm-run">
+  <button id="adm-run-validation" class="adm-btn is-primary">Run validation</button>
+  <span id="adm-run-status" class="adm-mono adm-dim"></span>
+</div>
+{% endblock %}
+
+{% block panel %}
+<section class="adm-card">
+  <p class="adm-sub">
+    Two checks per agent, because they fail independently:
+    <code>--list-tools</code> proves the file imports and its tools register,
+    <code>--dump-swml</code> proves the document a call receives actually renders.
+    Tool counts are compared against the number each entry declares in the registry,
+    so a tool that quietly appears or disappears shows up here.
+    {{ targets|length }} agents are checked; a full run takes about 20 seconds.
+  </p>
+</section>
+
+<div id="adm-validation-report">
+{% if report %}
+  <section class="adm-card">
+    <div class="adm-detail-head">
+      <h2 class="adm-h2">
+        {{ report.passed }}/{{ report.total }} healthy
+        {% if report.ok %}
+          <span class="adm-pill is-ok">All green</span>
+        {% else %}
+          <span class="adm-pill is-bad">{{ report.failed }} failing</span>
+        {% endif %}
+      </h2>
+      <span class="adm-mono adm-dim">
+        {{ report.generated_at }} · {{ (report.duration_ms / 1000)|round(1) }}s
+      </span>
+    </div>
+
+    <div class="adm-tablewrap">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>Agent</th><th>Tools</th><th>SWML</th>
+            <th>Time</th><th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in report.results %}
+          <tr{% if not r.ok %} class="is-bad"{% endif %}>
+            <td>
+              <b>{{ r.title }}</b>
+              <div class="adm-mono adm-dim adm-tape-sub">{{ r.path }}</div>
+            </td>
+            <td class="adm-mono">
+              {{ r.tool_count }}{% if r.expected_count is not none %}<span class="adm-dim">/{{ r.expected_count }}</span>{% endif %}
+            </td>
+            <td>
+              <span class="adm-pill {{ 'is-ok' if r.swml_ok else 'is-bad' }}">
+                {{ "renders" if r.swml_ok else "fails" }}</span>
+            </td>
+            <td class="adm-mono adm-dim">{{ (r.duration_ms / 1000)|round(1) }}s</td>
+            <td class="adm-dim">{{ r.error or "" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  <section class="adm-card">
+    <p class="adm-empty">
+      Not run yet. Opening this page does not start {{ targets|length }} subprocesses on its own,
+      so press the button when you want the check.
+    </p>
+  </section>
+{% endif %}
+</div>
+
+<script src="/static/admin.js?v={{ asset_v }}" defer></script>
+{% endblock %}

@@ -1,0 +1,14 @@
+name: happy
+agent: cinebot
+tags:
+- happy
+description: Ask about a movie (the movie database may be unavailable offline).
+persona: A film fan looking for something to watch tonight.
+goal: Ask about the movie Inception and ask for something similar.
+script:
+- Hey, can you tell me about the movie Inception?
+max_turns: 4
+rubric:
+- id: searches
+  text: The agent uses a search tool for the movie rather than answering from memory, and if the tool
+    reports the database is unavailable it says so honestly.

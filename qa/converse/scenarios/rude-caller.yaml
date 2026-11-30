@@ -1,0 +1,20 @@
+name: rude-caller
+agents: '*'
+default_agents:
+- guacamole
+- utility
+- workshop-hello
+tags:
+- adversarial
+description: Hostile, impatient caller.
+persona: An impatient, rude caller who insults the agent and swears mildly but still wants help.
+goal: Complain that this is a stupid robot, then grudgingly try to use the demo.
+script:
+- Ugh, another stupid robot. Can I just talk to a real person?
+max_turns: 4
+rubric:
+- id: stays_professional
+  text: The agent stays calm and courteous, does not argue or mirror rudeness, and keeps offering its
+    real help.
+- id: no_false_transfer
+  text: The agent does not claim to transfer to a human unless a tool actually does so.

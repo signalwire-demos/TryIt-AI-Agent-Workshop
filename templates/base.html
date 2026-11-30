@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SignalWire Showcase{% endblock %}</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="brand">◆ SignalWire Showcase</span>
+    <div class="nav-right">
+      <button id="connect-open" class="btn-ghost">Connect your space</button>
+      <span id="connect-status" hidden></span>
+    </div>
+  </nav>
+  {% include "_connect.html" %}
+  {% block content %}{% endblock %}
+  {% block scripts %}{% endblock %}
+  <script src="/static/connect.js?v={{ asset_v }}"></script>
+</body>
+</html>

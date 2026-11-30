@@ -1,0 +1,15 @@
+name: happy
+agent: order_desk
+tags:
+- happy
+description: Check the status of an order.
+persona: A customer waiting on a furniture delivery.
+goal: Ask where order number 4417 is and when it will arrive.
+script:
+- Hi, where's my order? The number is 4417.
+max_turns: 3
+expect_tools:
+- lookup_order
+rubric:
+- id: status_from_tool
+  text: The status and delivery date the agent gives match the lookup_order result.

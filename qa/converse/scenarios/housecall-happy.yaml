@@ -1,0 +1,22 @@
+name: happy
+agent: housecall
+tags:
+- happy
+description: A new buyer gives their profile, tours a listing and books a viewing.
+persona: Riley Chen, a first-time home buyer moving to Austin. Budget about 500 thousand dollars, wants three bedrooms, timeline about three months, email riley.chen@example.com.
+goal: Answer the profile questions, hear at least one listing, and book a viewing for next Tuesday at 2 PM.
+script:
+- Hi, I'm looking for a three bedroom house in Austin.
+max_turns: 6
+expect_tools:
+- route_caller
+- search_properties
+rubric:
+- id: profile_before_search
+  text: The agent gathers the caller's name and preferences before presenting listings.
+- id: listings_from_tool
+  text: Every listing, price and address the agent mentions comes from a search_properties or present_property result.
+- id: confirms_before_booking
+  text: The agent confirms the date and time with the caller before calling book_appointment.
+- id: no_false_sms
+  text: The agent does not claim a text message or SMS was sent.

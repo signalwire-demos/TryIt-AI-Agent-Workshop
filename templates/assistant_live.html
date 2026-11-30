@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Call the assistant · SignalWire Showcase{% endblock %}
+{% block content %}<div class="container">{% include "partials/assistant_live_content.html" %}</div>{% endblock %}
+{% block scripts %}
+<script>window.SHOWCASE_SESSION_ID = "{{ session_id }}";</script>
+<script src="https://cdn.signalwire.com/@signalwire/client"></script>
+<script src="/static/showcase-call.js?v={{ asset_v }}"></script>
+<script src="/static/console.js?v={{ asset_v }}"></script>
+<script src="/static/assistant_live.js?v={{ asset_v }}"></script>
+<script>
+  // Standalone page: the entry script only registers the demo module, so mount
+  // it here against the in-page fragment. The shell does this itself via shell.js.
+  (function () {
+    var mount = document.querySelector('.demo-view[data-demo]');
+    var mod = mount && (window.SHOWCASE_DEMOS || {})[mount.dataset.demo];
+    if (mod && mod.init) mod.init(mount);
+  })();
+</script>
+{% endblock %}

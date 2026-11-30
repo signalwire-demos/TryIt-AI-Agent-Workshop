@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <section class="hero">
+    <span class="eyebrow">SignalWire Showcase</span>
+    <h1>See the platform that makes voice AI usable</h1>
+    <p>SignalWire is AI-native programmable communications infrastructure.
+       Every demo here runs on one platform: voice, video, AI agents,
+       messaging, and payments, governed by code you control.</p>
+  </section>
+  <section class="pillars">
+    <a class="card" href="/experiences/concierge">
+      <span class="eyebrow">Start here</span>
+      <h3>Meet your guide</h3>
+      <p>Call our AI concierge from your browser. It explains the platform
+         and points you to the demos that fit your business.</p>
+    </a>
+    <a class="card" href="#gallery">
+      <h3>AI agents at work</h3>
+      <p>A drive-thru, a pizzeria, and a restaurant host. Scroll down and pick one.</p>
+    </a>
+    <a class="card" href="/experiences/concierge">
+      <span class="eyebrow">Beyond a chatbot</span>
+      <h3>Live orchestration</h3>
+      <p>Ask the concierge for a demo and it transfers you, mid-call, to that
+         AI agent, then takes the call back. One platform routes the whole
+         conversation.</p>
+    </a>
+    <a class="card" href="/experiences/concierge">
+      <span class="eyebrow">After every call</span>
+      <h3>See what the AI captured</h3>
+      <p>Each call ends with a viewer: duration, every turn, the actions the
+         AI took, and the structured data your systems need.</p>
+    </a>
+  </section>
+  <section class="gallery" id="gallery">
+    <span class="eyebrow">AI agents at work</span>
+    <h2>Three businesses, one platform</h2>
+    <div class="pillars">
+      {% for e in experiences %}
+      <a class="card" href="/experiences/{{ e.key }}">
+        <span class="eyebrow">{{ "Video call" if e.video else "Voice call" }}</span>
+        <h3>{{ e.title }}</h3>
+        <p>{{ e.tagline }}</p>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="cta-provision-all-row">
+      <button id="cta-provision-all"
+              data-keys="concierge,{{ experiences|map(attribute='key')|join(',') }}">
+        Add all demos to my space
+      </button>
+      <p class="cta-result" id="cta-provision-all-result" hidden></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

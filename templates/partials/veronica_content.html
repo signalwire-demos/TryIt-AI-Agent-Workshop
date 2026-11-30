@@ -1,0 +1,59 @@
+<div class="demo-view" data-demo="veronica" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">Booking &amp; intake</span>
+        <h1>{{ exp.title }} <span class="tour-badge">TOUR</span> {% include "_repo_link.html" %}</h1>
+        <p>{{ exp.tagline }}</p>
+        <p class="tour-note">Call the real shared assistant below, or watch a scripted
+           replay of the email-correction flow. Grab the code to run either live.</p>
+      </section>
+      {% include "_features.html" %}
+      <div class="call-grid">
+        <div class="call-stage card" id="veronica-live-call">
+          <span class="eyebrow">Call it for real</span>
+          <h3>Talk to the shared assistant</h3>
+          <p class="tour-note">A real SignalWire agent, not a script. Its tools show up
+             in the console below as they fire.</p>
+          <div id="video-container" class="audio-only"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call the assistant</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+        <aside>
+          <div class="card">
+            <span class="eyebrow">How routing works</span>
+            <p>Each step declares <code>set_valid_steps([])</code>. The model cannot move
+               the call. Tools return <code>swml_change_step</code>, so every hop below is
+               a code decision you can read.</p>
+            <p>Pre-call enrichment runs before the greeting: a records lookup writes the
+               opening line and removes steps that do not apply to this caller.</p>
+            <p class="tour-note">Watch "Now in:" on the console as the tour plays.</p>
+          </div>
+        </aside>
+      </div>
+      <div class="call-grid">
+        <div class="call-stage card" id="veronica-replay">
+          <span class="eyebrow">Watch a replay <span class="tour-badge">TOUR</span></span>
+          <h3>One corrected email, every hop forced by code</h3>
+          <div class="replay">
+            <div class="replay-feed" data-replay-feed></div>
+            <div class="replay-controls">
+              <button class="btn" data-replay-play>Play</button>
+              <button class="btn secondary" data-replay-step>Step</button>
+              <button class="btn secondary" data-replay-reset>Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

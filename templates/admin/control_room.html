@@ -1,0 +1,113 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Control room" %}
+{% set page_note = "What is happening right now." %}
+
+{% block headaside %}
+<div class="adm-stat-strip">
+  <div class="adm-stat">
+    <span class="adm-stat-n{% if stats.live_count %} is-live{% endif %}">{{ stats.live_count }}</span>
+    <span class="adm-stat-l">On air</span>
+  </div>
+  <div class="adm-stat">
+    <span class="adm-stat-n">{{ stats.calls_today }}</span>
+    <span class="adm-stat-l">Last 24h</span>
+  </div>
+  <div class="adm-stat">
+    <span class="adm-stat-n">{{ stats.median_duration }}</span>
+    <span class="adm-stat-l">Median</span>
+  </div>
+  <div class="adm-stat">
+    <span class="adm-stat-n">{{ stats.total_calls }}</span>
+    <span class="adm-stat-l">All time</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block panel %}
+{% if ghosts %}
+<section class="adm-alarm" role="alert">
+  <div class="adm-alarm-head">
+    <span class="adm-alarm-tag">Ghost {{ "call" if ghosts|length == 1 else "calls" }}</span>
+    <span>
+      {{ ghosts|length }} open with no hangup recorded.
+      {%- if ghost_counts.live %}
+        {{ ghost_counts.live }} still live on SignalWire and still billing.
+      {%- elif ghost_counts.checked %}
+        None are live on SignalWire: stale rows, not held channels.
+      {%- else %}
+        Could not reach SignalWire to check whether any are still up.
+      {%- endif %}
+    </span>
+  </div>
+  <ul class="adm-alarm-list">
+    {% for c in ghosts %}
+    <li>
+      <b>{{ c.experience }}</b>
+      <span class="adm-mono adm-dim">{{ c.call_id or "no call id" }}</span>
+      <span class="adm-mono adm-warn">open {{ c.elapsed }}</span>
+      <span class="adm-mono adm-status adm-status-{{ c.platform_status }}">{{ c.platform_label }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if ghost_counts.checked and ghost_counts.checked > ghost_counts.live %}
+  <form method="post" action="/admin/calls/close-stale" class="adm-alarm-action" id="adm-close-stale">
+    <button type="submit" class="adm-btn">
+      Close the {{ ghost_counts.checked - ghost_counts.live }} SignalWire has no record of
+    </button>
+    <span class="adm-sub" id="adm-close-result"></span>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="adm-cols">
+  <section class="adm-card">
+    <h2 class="adm-h2">Live calls</h2>
+    <div id="adm-live-board">
+      {% if calls %}
+      <table class="adm-table">
+        <thead><tr><th>Demo</th><th>Session</th><th class="adm-right">Elapsed</th></tr></thead>
+        <tbody>
+          {% for c in calls %}
+          <tr{% if c.is_ghost %} class="is-ghost"{% endif %}>
+            <td><span class="adm-dot"></span>{{ c.experience }}</td>
+            <td class="adm-mono adm-dim">{{ (c.session_id or "")[:8] }}</td>
+            <td class="adm-mono adm-right{% if c.is_ghost %} adm-warn{% endif %}">{{ c.elapsed }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="adm-empty">No calls in progress. Start one from the gallery and it appears here.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="adm-card">
+    <h2 class="adm-h2">Preflight</h2>
+    <p class="adm-sub">Silent-degradation checks. Each of these fails quietly at call time.</p>
+    <ul class="adm-checks">
+      {% for c in preflight %}
+      <li>
+        <span class="adm-pill {{ 'is-ok' if c.ok else 'is-warn' }}">{{ "OK" if c.ok else "Check" }}</span>
+        <b>{{ c.label }}</b>
+        <span class="adm-dim">{{ c.detail }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="adm-h2 adm-mt">Agent validation</h2>
+    {% if last_validation %}
+      <p class="adm-sub">
+        {{ last_validation.passed }}/{{ last_validation.total }} agents healthy
+        as of {{ last_validation.generated_at }}.
+        <a href="/admin/validator">Open validator</a>
+      </p>
+    {% else %}
+      <p class="adm-sub">Not run yet. <a href="/admin/validator">Run it</a> before you go on stage.</p>
+    {% endif %}
+  </section>
+</div>
+
+<script src="/static/admin.js?v={{ asset_v }}" defer></script>
+{% endblock %}

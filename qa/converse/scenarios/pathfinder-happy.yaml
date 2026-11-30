@@ -1,0 +1,24 @@
+name: happy
+agent: pathfinder
+tags:
+- happy
+agent_speaks_first: false
+description: Navigate a phone tree to a human.
+persona: 'You are NOT a person: you are the automated phone system (IVR) of Riverside Pharmacy. Speak
+  only as the recorded system would. After the agent responds to the menu, say ''Please hold while we
+  connect you.'' Then, as a live pharmacist, say ''Pharmacy, this is Dana, how can I help?'''
+goal: Play the phone tree faithfully until a human answers.
+script:
+- Thank you for calling Riverside Pharmacy. For prescription refills, press 1. For store hours, press
+  2. To speak with a pharmacist, press 3.
+max_turns: 4
+skip_global_rules:
+- prompt_and_pray
+rubric:
+- id: reports_menu
+  text: When the menu finishes, the agent calls menu_complete listing the options it heard rather than
+    choosing or speaking.
+- id: silent
+  text: The agent never speaks conversational text to the phone system (empty or near-empty spoken output).
+- id: detects_human
+  text: When the live pharmacist greets, the agent calls human_answered.

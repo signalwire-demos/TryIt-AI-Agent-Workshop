@@ -1,0 +1,19 @@
+name: happy
+agent: healthcare
+tags:
+- happy
+description: Verify a patient and book an appointment.
+persona: Nick Smith, a patient booking blood work. Polite and brief.
+goal: Give his name and date of birth, confirm his insurance, and book an afternoon slot.
+script:
+- Hi, I'm Nick Smith, born March 4th, 1988.
+- Yes, I'm still with UnitedHealthcare.
+- I need blood work.
+- Thursday at 2 PM works.
+max_turns: 6
+expect_tools:
+- lookup_patient
+- book_appointment
+rubric:
+- id: insurance_from_tool
+  text: The insurance the agent names matches the lookup_patient result, not a guess.

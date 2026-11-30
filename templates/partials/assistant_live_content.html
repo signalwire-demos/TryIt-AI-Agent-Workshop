@@ -1,0 +1,40 @@
+<div class="demo-view" data-demo="assistant_live" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">Booking &amp; intake</span>
+        <h1>{{ exp.title }} {% include "_repo_link.html" %}</h1>
+        <p>{{ exp.tagline }}</p>
+      </section>
+
+      {% include "_features.html" %}
+
+      <div class="call-grid">
+        <div class="call-stage card">
+          <div id="video-container" class="audio-only"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call the assistant</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card" id="assistant-live-activity">
+            <span class="eyebrow">Live during the call</span>
+            <h3>What Ethan is doing</h3>
+            <ul id="assistant-live-log" class="bobbys-reservations-list">
+              <li class="bobbys-empty">Tool calls will appear here as the assistant acts on your requests.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

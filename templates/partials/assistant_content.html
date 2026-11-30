@@ -1,0 +1,72 @@
+<div class="demo-view" data-demo="assistant" data-video="false">
+  <div class="demo-grid">
+    <div class="demo-main">
+      <section class="hero" style="padding-bottom: 1rem">
+        <span class="eyebrow">Booking &amp; intake</span>
+        <h1>{{ exp.title }} <span class="tour-badge">TOUR</span> {% include "_repo_link.html" %}</h1>
+        <p>{{ exp.tagline }}</p>
+        <p class="tour-note">Call the real shared assistant below, or watch a scripted
+           replay of the customer/owner pivot. Grab the code to run either live.</p>
+      </section>
+      {% include "_features.html" %}
+      <div class="call-grid">
+        <div class="call-stage card" id="assistant-live-call">
+          <span class="eyebrow">Call it for real</span>
+          <h3>Talk to the shared assistant</h3>
+          <p class="tour-note">A real SignalWire agent, not a script. Its tools show up
+             in the console below as they fire.</p>
+          <div id="video-container" class="audio-only"></div>
+          <div class="call-controls">
+            <span id="status" class="status"><span class="status-text">Ready</span></span>
+            <button id="connect-btn" class="btn">Call the assistant</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Hang up</button>
+          </div>
+        </div>
+        <aside>
+          <div class="card">
+            <span class="eyebrow">The pivot</span>
+            <p>Before the greeting, code compares the caller ID to the owner's number.
+               That one boolean rewrites the persona and prunes the tool list.</p>
+            <details class="console-code"><summary>view the real pivot code</summary>
+<pre><code>is_owner_from_param = query_params.get("is_owner") == "1"
+is_owner_from_phone = False
+if caller_id_num and user_owner_phone:
+    caller_normalized = ''.join(c for c in caller_id_num if c.isdigit())
+    owner_normalized = ''.join(c for c in user_owner_phone if c.isdigit())
+    is_owner_from_phone = (len(caller_normalized) >= 10
+        and len(owner_normalized) >= 10
+        and caller_normalized[-10:] == owner_normalized[-10:])
+is_owner_calling = is_owner_from_param or is_owner_from_phone</code></pre>
+            </details>
+            <p class="tour-note">Owner-only tools like get_recent_emails never exist on a
+               customer call. Not hidden. Removed.</p>
+          </div>
+        </aside>
+      </div>
+      <div class="call-grid">
+        <div class="call-stage card" id="assistant-replay">
+          <span class="eyebrow">Watch a replay <span class="tour-badge">TOUR</span></span>
+          <h3>Same number, two different agents</h3>
+          <div class="spot-tabs" role="tablist">
+            <button class="spot-tab active" data-persona="customer">Customer calls in</button>
+            <button class="spot-tab" data-persona="owner">The owner calls in</button>
+          </div>
+          <div class="replay">
+            <div class="replay-feed" data-replay-feed></div>
+            <div class="replay-controls">
+              <button class="btn" data-replay-play>Play</button>
+              <button class="btn secondary" data-replay-step>Step</button>
+              <button class="btn secondary" data-replay-reset>Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="demo-side">
+      {% include "_console.html" %}
+    </aside>
+  </div>
+
+  {% include "_cta.html" %}
+</div>

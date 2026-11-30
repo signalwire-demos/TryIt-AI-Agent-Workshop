@@ -1,0 +1,81 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Funnel" %}
+{% set page_note = "How many visitors carried the demo home with them." %}
+
+{% block panel %}
+<section class="adm-card">
+  <h2 class="adm-h2">Take-it-home path</h2>
+  <ol class="adm-funnel">
+    {% for st in stages %}
+    <li>
+      {% if st.drop_pct is not none %}
+        <span class="adm-drop adm-mono">{{ st.drop_pct }}% drop</span>
+      {% endif %}
+      <div class="adm-funnel-row">
+        <span class="adm-funnel-label">{{ st.label }}</span>
+        <span class="adm-funnel-n adm-mono">{{ st.count }}</span>
+      </div>
+      <div class="adm-funnel-track">
+        <div class="adm-funnel-bar" style="width: {{ st.pct_of_top }}%"></div>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="adm-cols">
+  <section class="adm-card">
+    <h2 class="adm-h2">Tried most</h2>
+    {% if boards.tried %}
+    <ul class="adm-board">
+      {% for row in boards.tried %}
+      <li><span>{{ row.experience }}</span><span class="adm-mono">{{ row.count }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="adm-empty">No calls yet.</p>{% endif %}
+  </section>
+
+  <section class="adm-card">
+    <h2 class="adm-h2">Claimed most</h2>
+    <p class="adm-sub">Different ranking from the one on the left. That gap is the useful part.</p>
+    {% if boards.claimed %}
+    <ul class="adm-board">
+      {% for row in boards.claimed %}
+      <li><span>{{ row.experience }}</span><span class="adm-mono adm-accent">{{ row.count }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="adm-empty">Nothing claimed yet.</p>{% endif %}
+  </section>
+</div>
+
+<section class="adm-card">
+  <h2 class="adm-h2">Connected spaces</h2>
+  {% if spaces %}
+  <div class="adm-tablewrap">
+    <table class="adm-table">
+      <thead>
+        <tr><th>Space</th><th>Project</th><th>Connected</th><th>Workshop</th></tr>
+      </thead>
+      <tbody>
+        {% for s in spaces %}
+        <tr>
+          <td>{{ s.space_name }}</td>
+          <td class="adm-mono adm-dim">{{ s.project_hint }}&hellip;</td>
+          <td class="adm-mono adm-dim">{{ s.created_at.strftime("%d %b %H:%M") if s.created_at }}</td>
+          <td class="adm-mono">
+            {% if s.workshop_done_at %}
+              <span class="adm-pill is-ok">Done</span>
+            {% else %}
+              <span class="adm-dim">&mdash;</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="adm-empty">Nobody has connected their own space yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

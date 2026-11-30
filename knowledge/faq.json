@@ -1,0 +1,207 @@
+[
+  {
+    "id": "what-is-signalwire-ai",
+    "title": "What SignalWire AI is",
+    "questions": [
+      "What is SignalWire AI?",
+      "What does SignalWire do with AI?",
+      "What is system-directed AI?"
+    ],
+    "answer": "SignalWire AI separates conversation from control. The model interprets what a person says and carries the conversation, while your code checks current data, applies business rules, performs actions and returns results that direct what the agent does next. SignalWire calls this system-directed AI. The same agent definition, its prompt, contexts, state and tools, can handle voice calls and text conversations while SignalWire runs the model and manages the session.",
+    "source_url": "https://signalwire.com/docs/platform/ai",
+    "status": "draft"
+  },
+  {
+    "id": "what-is-swml",
+    "title": "SWML, the SignalWire Markup Language",
+    "questions": [
+      "What is SWML?",
+      "What is SignalWire Markup Language?"
+    ],
+    "answer": "SWML is SignalWire Markup Language: a document in YAML or JSON that tells SignalWire how to handle a call or a message. It has a sections map with main as the entry point, and each section is an ordered list of methods that run in sequence. The ai method in SWML is what runs a conversation on a live call, joining speech recognition, a model and text to speech.",
+    "source_url": "https://signalwire.com/docs/platform/glossary",
+    "status": "draft"
+  },
+  {
+    "id": "what-is-swaig",
+    "title": "SWAIG and tool calling",
+    "questions": [
+      "What is SWAIG?",
+      "How does tool calling work?",
+      "What is a SWAIG function?"
+    ],
+    "answer": "SWAIG is the SignalWire AI Gateway, the protocol an AI agent uses to call code you host. A SWAIG function is a named capability with a description and a JSON Schema for its parameters. The model decides when to call it from your description, SignalWire posts the request to your endpoint, and your reply goes into the agent's context rather than being read out word for word.",
+    "source_url": "https://signalwire.com/docs/platform/glossary",
+    "status": "draft"
+  },
+  {
+    "id": "what-is-datamap",
+    "title": "DataMap tools",
+    "questions": [
+      "What is a DataMap?",
+      "Can a tool run without my own server?",
+      "What is a serverless tool?"
+    ],
+    "answer": "A DataMap is a SWAIG function that runs on SignalWire's side, so it needs no webhook endpoint of your own. It can still call HTTP APIs you name and map their response into what the agent says. Use it for simple API lookups; use a regular SWAIG function on your server when you need your own logic.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/data-map",
+    "status": "draft"
+  },
+  {
+    "id": "server-sdks",
+    "title": "The Server SDKs and the Agents SDK",
+    "questions": [
+      "What is the Agents SDK?",
+      "What languages can I build agents in?",
+      "What are the Server SDKs?",
+      "Is there a Python SDK?"
+    ],
+    "answer": "The Server SDKs are one server-side SDK, published as signalwire-sdk on PyPI and at signalwire slash sdk on npm. It has three namespaces: Agents for building AI agents, Relay for real-time call control over a WebSocket, and REST for the platform APIs such as buying numbers. An agent built with AgentBase runs an HTTP server, and SignalWire requests its SWML and then handles speech recognition, the model and tool calling for the rest of the conversation.",
+    "source_url": "https://signalwire.com/docs/platform/glossary",
+    "status": "draft"
+  },
+  {
+    "id": "skills",
+    "title": "Skills in the Agents SDK",
+    "questions": [
+      "What are skills?",
+      "What does add_skill do?",
+      "What built-in skills are there?"
+    ],
+    "answer": "Skills are packaged capabilities you add to an agent with one line, add_skill, instead of writing the tool yourself. Built-in skills include date and time, math, web search, Wikipedia search, weather, DataSphere and native vector search for knowledge bases, and an MCP gateway. A skill brings its own tools, prompt guidance and speech hints.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/understanding-skills",
+    "status": "draft"
+  },
+  {
+    "id": "contexts-steps",
+    "title": "Contexts and steps",
+    "questions": [
+      "What are contexts and steps?",
+      "How do I control the conversation flow?",
+      "How do I stop the agent going off script?"
+    ],
+    "answer": "Contexts and steps turn an agent into a state machine you define in code. Each step has its own instructions and its own list of allowed tools, and you decide which steps it can move to next. That keeps the model on task: in a step that only allows a booking tool, it cannot do anything else.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/contexts-workflows",
+    "status": "draft"
+  },
+  {
+    "id": "accuracy",
+    "title": "Keeping an agent accurate",
+    "questions": [
+      "How do I stop the AI from making things up?",
+      "How do I stop hallucinations?",
+      "How do I make my agent reliable?",
+      "How do I keep the agent accurate?"
+    ],
+    "answer": "Split the work between the prompt and your code. A model is good at conversation but unreliable at anything with one correct answer: arithmetic drifts, a fact written into the prompt goes stale, and a rule in the prompt may not be honored later in a hard call. So the prompt covers who the agent is, how it speaks and when to use its tools, and your code, reached through tools, supplies data, calculations, policy and anything else with a right answer.",
+    "source_url": "https://signalwire.com/docs/platform/ai/best-practices",
+    "status": "draft"
+  },
+  {
+    "id": "knowledge-search",
+    "title": "Knowledge bases and RAG",
+    "questions": [
+      "Can my agent answer from my documents?",
+      "Does SignalWire support RAG?",
+      "How do I add a knowledge base?"
+    ],
+    "answer": "Yes. Knowledge search lets an agent answer from your own documents, such as FAQs, manuals and policies, instead of general knowledge. You build an index with the sw-search command line tool and add it to the agent with the native_vector_search skill, or use SignalWire DataSphere through the datasphere skill. It is not the right fit for real-time data or transactions; use a SWAIG function for those.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/search-knowledge",
+    "status": "draft"
+  },
+  {
+    "id": "transfer",
+    "title": "Transferring a call to a person",
+    "questions": [
+      "Can the agent transfer to a human?",
+      "How do I transfer a call?",
+      "Can the AI hand off to a live agent?"
+    ],
+    "answer": "Yes. A tool can transfer the call to a phone number or a SIP address with the connect action. A permanent transfer ends the AI's part of the call; a temporary one returns the caller to the agent when the other party hangs up. Many agents offer a transfer as the fallback when a caller asks for a person.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/call-transfer",
+    "status": "draft"
+  },
+  {
+    "id": "tts-voices",
+    "title": "Text to speech voices",
+    "questions": [
+      "What voices can my agent use?",
+      "Which text to speech providers are supported?",
+      "Can I use ElevenLabs?"
+    ],
+    "answer": "SignalWire integrates natively with many text to speech providers, including Amazon Polly, Azure, Cartesia, Deepgram, ElevenLabs, Google Cloud, Inworld, OpenAI and Rime, among others. You pick the engine and voice in your SWML or SDK code. Only voices from SignalWire's catalog resolve on the platform, so a voice ID from your own provider account will not work unless it is a supported custom voice.",
+    "source_url": "https://signalwire.com/docs/platform/voice/tts",
+    "status": "draft"
+  },
+  {
+    "id": "twilio-migration",
+    "title": "Moving from Twilio",
+    "questions": [
+      "Can I migrate from Twilio?",
+      "Is SignalWire compatible with Twilio?",
+      "What is the Compatibility API?",
+      "What is LaML or cXML?"
+    ],
+    "answer": "The Compatibility API mirrors Twilio's request and response shapes, so existing code written against Twilio runs against SignalWire with minimal change, and its markup, cXML, accepts existing TwiML documents. LaML is the former name of cXML. For SignalWire AI agents, use SWML or the Server SDKs rather than the Compatibility API.",
+    "source_url": "https://signalwire.com/docs/compatibility-api",
+    "status": "draft"
+  },
+  {
+    "id": "resources-addresses",
+    "title": "Resources and addresses (Call Fabric)",
+    "questions": [
+      "What is Call Fabric?",
+      "What is a resource?",
+      "What is a resource address?"
+    ],
+    "answer": "Every communication entity on SignalWire, a user, a script, an AI agent, a SIP endpoint or a video room, is a Resource reachable at an Address, so one dialing model reaches all of them. An address looks like slash context slash name; an AI agent named Sigmond in the public context is reachable at slash public slash sigmond. The dashboard and the fabric REST paths still call this model Call Fabric.",
+    "source_url": "https://signalwire.com/docs/platform/glossary",
+    "status": "draft"
+  },
+  {
+    "id": "phone-numbers",
+    "title": "Getting a phone number",
+    "questions": [
+      "How do I get a phone number?",
+      "How do I buy a phone number?",
+      "What kinds of numbers can I buy?"
+    ],
+    "answer": "In the SignalWire Dashboard, open Phone Numbers, choose Local, Toll Free or Short code, and use the search filters to find and buy a number. Local ten digit long code numbers suit voice, conversational messaging and fax; toll free numbers suit business voice and application messaging; short codes give the highest messaging throughput. You can also buy numbers from code with the REST namespace of the Server SDKs. Then point the number at your agent's SWML.",
+    "source_url": "https://signalwire.com/docs/platform/phone-numbers",
+    "status": "draft"
+  },
+  {
+    "id": "trial-mode",
+    "title": "Trial mode on a new account",
+    "questions": [
+      "Why can't I call any number?",
+      "What is trial mode?",
+      "How do I get out of trial mode?"
+    ],
+    "answer": "New SignalWire accounts start in trial mode, which limits calls to purchased and verified numbers and messages to purchased numbers. To leave trial mode, add a credit card and fund the account with at least five dollars of credit. Adding a payment method also turns on auto top up.",
+    "source_url": "https://signalwire.com/docs/platform/trial-mode",
+    "status": "draft"
+  },
+  {
+    "id": "post-prompt",
+    "title": "Post-prompt call summaries",
+    "questions": [
+      "What is the post prompt?",
+      "How do I get a summary of the call?"
+    ],
+    "answer": "The post-prompt is an instruction the model runs after the call ends, such as summarize this call or return these fields as JSON. SignalWire sends the result to your post-prompt URL, so you get a structured record of every conversation without parsing a transcript yourself.",
+    "source_url": "https://signalwire.com/docs/server-sdks/guides/prompts-pom",
+    "status": "draft"
+  },
+  {
+    "id": "pricing",
+    "title": "Pricing",
+    "questions": [
+      "How much does SignalWire cost?",
+      "What is the price per minute?",
+      "How much does the AI cost?"
+    ],
+    "answer": "I can't quote prices on this call, because rates depend on the product and the destination and they change. SignalWire publishes its current pricing on its website, and the SignalWire team can help with volume pricing. If you leave your question, someone from SignalWire will follow up.",
+    "source_url": "https://signalwire.com/pricing",
+    "status": "needs_review"
+  }
+]

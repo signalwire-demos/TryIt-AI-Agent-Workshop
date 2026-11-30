@@ -1,0 +1,14 @@
+name: happy
+agent: workshop-hello
+tags:
+- happy
+- workshop
+description: Small talk with the workshop Hello agent.
+persona: A workshop attendee testing their first agent.
+goal: Say hi, mention your day is going well, and say goodbye.
+script:
+- Hi Sigmond!
+max_turns: 3
+rubric:
+- id: brief_friendly
+  text: The agent greets warmly and keeps replies short, as its prompt asks.

@@ -1,0 +1,91 @@
+{
+  "adult": false,
+  "backdrop_path": "/b.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    }
+  ],
+  "homepage": "",
+  "id": 1003596,
+  "imdb_id": "tt1003596",
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "Avengers: Doomsday",
+  "overview": "",
+  "popularity": 18.4,
+  "poster_path": "/p.jpg",
+  "production_companies": [
+    {
+      "id": 1,
+      "logo_path": null,
+      "name": "Studio",
+      "origin_country": "US"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "US",
+      "name": "United States of America"
+    }
+  ],
+  "release_date": "2026-12-18",
+  "revenue": 0,
+  "runtime": 0,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": ""
+    }
+  ],
+  "status": "Released",
+  "tagline": "",
+  "title": "Avengers: Doomsday",
+  "video": false,
+  "vote_average": 0.0,
+  "vote_count": 0,
+  "credits": {
+    "cast": [],
+    "crew": []
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Teaser",
+        "key": "tEaSeRdOoMs",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Teaser",
+        "official": true,
+        "published_at": "2024-01-01T17:00:00.000Z",
+        "id": "tz1"
+      }
+    ]
+  },
+  "similar": {
+    "page": 1,
+    "results": [],
+    "total_pages": 0,
+    "total_results": 0
+  },
+  "images": {
+    "backdrops": [],
+    "logos": [],
+    "posters": []
+  },
+  "release_dates": {
+    "results": []
+  }
+}

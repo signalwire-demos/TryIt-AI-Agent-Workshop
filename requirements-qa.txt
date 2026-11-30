@@ -1,0 +1,5 @@
+# Conversational QA harness only (qa/converse, scripts/qa_converse.py).
+# Not needed to run the app: install on top of requirements.txt.
+anthropic==1.8.0
+# Scenario files are YAML; JSON scenarios load without it.
+PyYAML==6.0.3

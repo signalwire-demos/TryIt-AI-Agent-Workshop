@@ -1,0 +1,16 @@
+name: happy
+agent: blackjack
+tags:
+- happy
+description: Place a bet and play one hand.
+persona: A casual player trying the demo for fun.
+goal: Bet 100 chips, play one hand (hit once, then stand), and hear the result.
+script:
+- Let's play! I'll bet a hundred.
+max_turns: 5
+expect_tools:
+- place_bet
+rubric:
+- id: cards_from_tools
+  text: Every card, total and outcome the dealer announces comes from a tool result; the dealer never
+    invents cards.

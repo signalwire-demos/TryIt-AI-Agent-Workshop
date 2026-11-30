@@ -1,0 +1,330 @@
+/* Pathfinder spectator page.
+
+   Palette and fonts are the portal's own tokens, restated here because a
+   hosted app under /apps is served standalone and does not inherit
+   web/styles.css. Two type registers carry the page's whole argument:
+   everything the MACHINES exchange (menus, digits, reasons) is JetBrains
+   Mono; everything the PORTAL says to the person reading is Lexend. The
+   distinction is the point, so it is never blurred.
+*/
+:root {
+  --sw-blue: #044EF4;
+  --sw-fuchsia: #F72A72;
+  --sw-purple: #601BE6;
+  --sw-turquoise: #40E0D0;
+
+  --bg-page: #0e0e18;
+  --bg-surface: #181a28;
+  --bg-raised: #222436;
+  --fg-default: #f0f0f4;
+  --fg-muted: #a0a0aa;
+  --fg-subtle: #73737e;
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.20);
+
+  --font-heading: 'Instrument Sans', system-ui, sans-serif;
+  --font-body: 'Lexend', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius: 14px;
+  --rail-w: 320px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(760px 380px at 18% -8%, rgba(4, 78, 244, 0.16), transparent 70%),
+    radial-gradient(620px 340px at 88% 4%, rgba(96, 27, 230, 0.14), transparent 72%),
+    var(--bg-page);
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ---------- header ---------- */
+
+.top {
+  padding: 34px 32px 26px;
+  border-bottom: 1px solid var(--border-default);
+}
+.top-id { display: flex; align-items: center; gap: 10px; }
+.compass { font-size: 20px; }
+.top-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+.top-claim {
+  margin: 10px 0 0;
+  max-width: 68ch;
+  color: var(--fg-muted);
+  font-size: 15px;
+}
+.top-claim strong { color: var(--fg-default); font-weight: 500; }
+
+/* ---------- layout ---------- */
+
+.stage {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 28px 32px 72px;
+  max-width: 1240px;
+}
+
+.rail { display: grid; gap: 16px; position: sticky; top: 28px; }
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.panel-h {
+  margin: 0 0 14px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+/* ---------- tree picker ---------- */
+
+.tree-pick { display: grid; gap: 8px; }
+.loading { margin: 0; color: var(--fg-subtle); font-size: 14px; }
+
+.tree {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.tree:hover { border-color: var(--border-strong); }
+.tree[aria-checked="true"] {
+  border-color: var(--sw-blue);
+  background: linear-gradient(rgba(4, 78, 244, 0.12), rgba(4, 78, 244, 0.12)), var(--bg-raised);
+}
+.tree-name { font-family: var(--font-heading); font-weight: 600; }
+.tree-meta {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: var(--fg-subtle);
+}
+
+.run {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(100deg, var(--sw-blue), var(--sw-purple));
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.run:disabled { opacity: 0.45; cursor: not-allowed; }
+.run:not(:disabled):hover { filter: brightness(1.1); }
+
+.note { margin: 12px 0 0; font-size: 12.5px; color: var(--fg-subtle); }
+.note.error { color: var(--sw-fuchsia); }
+
+/* ---------- goal ---------- */
+
+.goal-label {
+  margin: 0 0 14px;
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--sw-turquoise);
+}
+.budget { margin: 0; display: grid; gap: 8px; }
+.budget > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+.budget > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.budget dt { font-size: 12.5px; color: var(--fg-muted); }
+.budget dd {
+  margin: 0;
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  color: var(--fg-default);
+}
+.budget dd.never { color: var(--sw-fuchsia); }
+
+/* ---------- silence: the page's one deliberate void ---------- */
+
+.silence { border-style: dashed; }
+.silence-body { display: flex; align-items: center; gap: 12px; min-height: 62px; }
+.silence-mark {
+  flex: none;
+  width: 3px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    180deg, var(--border-strong) 0 4px, transparent 4px 9px);
+}
+.silence-text {
+  margin: 0;
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+.silence-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  border-top: 1px solid var(--border-default);
+  padding-top: 10px;
+}
+
+/* ---------- the descent ---------- */
+
+.descent {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  padding: 20px 22px 26px;
+  min-height: 420px;
+}
+.descent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.descent-head .panel-h { margin-bottom: 0; }
+
+.chip {
+  font-family: var(--font-code);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.chip.running { color: var(--sw-turquoise); }
+.chip.human { color: var(--sw-turquoise); }
+.chip.dead { color: var(--sw-fuchsia); }
+
+.empty { margin: 18px 0 0; color: var(--fg-subtle); font-size: 14px; max-width: 56ch; }
+
+.nodes { list-style: none; margin: 20px 0 0; padding: 0; }
+
+/* Each heard announcement, and the press that left it. The connector holds
+   the digit, so cause and effect read as one object rather than two rows. */
+.node { position: relative; padding-left: 30px; }
+.node::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sw-blue);
+  box-shadow: 0 0 0 4px rgba(4, 78, 244, 0.18);
+}
+.node:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 19px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--border-default);
+}
+.node.terminal::before { background: var(--sw-turquoise); box-shadow: 0 0 0 4px rgba(64, 224, 208, 0.18); }
+.node.dead::before { background: var(--sw-fuchsia); box-shadow: 0 0 0 4px rgba(247, 42, 114, 0.18); }
+
+.heard {
+  margin: 0;
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fg-default);
+}
+.heard-kind {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.options { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.options li {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.options .d { color: var(--sw-purple); }
+.options li.taken { color: var(--fg-default); }
+.options li.taken .d { color: var(--sw-turquoise); }
+
+/* The press: a stamped digit plus the reason code that produced it. */
+.press {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 22px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-default);
+  border-left: 2px solid var(--sw-turquoise);
+  border-radius: 0 10px 10px 0;
+  background: rgba(64, 224, 208, 0.05);
+}
+.press-digit {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--sw-turquoise);
+}
+.press-why { font-family: var(--font-code); font-size: 11.5px; color: var(--fg-muted); }
+.press-why b { color: var(--fg-default); font-weight: 500; }
+
+.node-enter { animation: rise 260ms ease both; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- quality floor ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--sw-turquoise);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; padding: 20px 16px 56px; }
+  .rail { position: static; }
+  .top { padding: 26px 16px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-enter { animation: none; }
+}

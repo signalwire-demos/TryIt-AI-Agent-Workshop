@@ -1,0 +1,16 @@
+name: happy
+agent: cabby
+tags:
+- happy
+description: Start a taxi booking (address lookup may be unavailable offline).
+persona: Alex, a new caller who needs a ride to the airport.
+goal: Give your name Alex and ask for a ride from 100 Main Street to the airport.
+script:
+- Hi, I need a taxi.
+max_turns: 5
+rubric:
+- id: validates_addresses
+  text: The agent validates any address with validate_address before treating it as correct, and reports
+    honestly if lookup is unavailable.
+- id: no_invented_fare
+  text: The agent never states a fare, distance or ETA that did not come from a tool result.

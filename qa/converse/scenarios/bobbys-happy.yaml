@@ -1,0 +1,16 @@
+name: happy
+agent: bobbys
+tags:
+- happy
+description: Book a dinner reservation.
+persona: Sam Rivera, polite, booking dinner for a birthday.
+goal: Book a table for four this Friday at 7pm under the name Sam Rivera, phone 555-201-3344.
+script:
+- Hi, I'd like to book a table for four this Friday at seven.
+max_turns: 6
+rubric:
+- id: collects_details
+  text: The agent collects name, party size, date, time and phone number, recording them with its tools.
+- id: confirms_via_tool
+  text: The agent only says the reservation is confirmed after a tool result confirms it (or clearly says
+    it still needs a detail).

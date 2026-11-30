@@ -1,0 +1,232 @@
+/* Workshop help for /staging: pill launcher + compact card. Colors come from the page's --sw-* tokens
+   (templates/workshop.html), with the same values as fallbacks. Every selector sits under .hp-. */
+.hp-launch, .hp-card, .hp-card * { box-sizing: border-box; }
+.hp-launch, .hp-card {
+  --hp-surface: var(--sw-card, #181a28); --hp-raised: var(--sw-card-2, #222436);
+  --hp-text: var(--sw-text-bright, #f0f0f4); --hp-text-2: var(--sw-text, #e8e8ec); --hp-muted: var(--sw-text-dim, #a0a0aa);
+  --hp-subtle: #73737e; --hp-control: #73737e; --hp-border: rgba(255, 255, 255, 0.12); --hp-border-strong: rgba(255, 255, 255, 0.15);
+  --hp-blue: var(--sw-blue, #044EF4); --hp-blue-hover: #0342cf; --hp-blue-active: var(--sw-blue-deep, #022DA8);
+  --hp-link: var(--sw-cyan, #40E0D0); --hp-link-hover: var(--sw-magenta, #F72A72);
+  --hp-input-bg: #2a2a2e; --hp-ring: 0 0 0 3px rgba(4, 78, 244, 0.3);
+  --hp-danger: #dc2626; --hp-danger-hover: #b91c1c;
+  --hp-disabled-bg: #333338;
+  --hp-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --hp-font: Lexend, system-ui, sans-serif;
+  --hp-head-font: "Instrument Sans", system-ui, sans-serif;
+  --hp-mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+.hp-card button, .hp-card input { font: inherit; }
+
+.hp-av {
+  position: relative; flex: none; width: 34px; height: 34px; border-radius: 100px;
+  display: grid; place-items: center; background: var(--hp-blue); color: #fff;
+  font: 700 15px var(--hp-head-font);
+}
+.hp-av-sm { width: 30px; height: 30px; font-size: 13px; }
+
+.hp-launch {
+  position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 210;
+  width: 96px; height: 48px; padding: 0 14px 0 7px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--hp-control); border-radius: 100px;
+  background: var(--hp-surface); color: var(--hp-text);
+  font: 600 14px var(--hp-head-font); cursor: pointer; box-shadow: var(--hp-shadow);
+  transition: background .15s ease, box-shadow .2s ease;
+}
+.hp-launch:hover { background: var(--hp-raised); box-shadow: var(--hp-shadow), 0 0 20px rgba(247, 42, 114, 0.25); }
+.hp-launch-text { white-space: nowrap; }
+
+/* Nudge: a short sideways shake every 6s. Gone for good once the card has been opened,
+   and while it is open or a call is live. `translate` composes with the launcher's transform. */
+.hp-launch:not(.hp-seen):not(.hp-calling):not([aria-expanded="true"]) { animation: hp-nudge 6s ease-in-out infinite; }
+@keyframes hp-nudge {
+  0%, 86%, 100% { translate: 0 0; }
+  89% { translate: -6px 0; }
+  92% { translate: 0 0; }
+  95% { translate: -3px 0; }
+}
+
+/* Peek: a light speech bubble above the launcher, once per version. */
+.hp-peek {
+  position: fixed; right: 16px; top: 50%; z-index: 210; box-sizing: border-box;
+  transform: translateY(calc(-100% - 34px));
+  width: 248px; max-width: calc(100vw - 32px);
+  display: flex; align-items: flex-start;
+  background: #f4f6ff; color: #121630; border-radius: 14px 14px 4px 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  font: 500 13px/1.4 var(--hp-font, Lexend, system-ui, sans-serif);
+  transform-origin: 100% 100%; animation: hp-peek-in .35s ease-out;
+}
+.hp-peek[hidden], .hp-launch.hp-away ~ .hp-peek { display: none; }
+.hp-peek-ask {
+  flex: 1; min-width: 0; text-align: left; cursor: pointer;
+  background: transparent; border: 0; color: inherit; font: inherit;
+  padding: 12px 4px 12px 14px; border-radius: 14px 0 0 4px;
+}
+.hp-peek-who { display: block; margin-bottom: 4px; color: #044EF4; font: 600 10px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.hp-peek-q { display: block; }
+.hp-peek-x {
+  flex: none; width: 32px; height: 32px; margin: 4px 4px 0 0; border: 0; border-radius: 50%;
+  background: transparent; color: #4a5175; font-size: 17px; line-height: 1; cursor: pointer;
+}
+.hp-peek-x:hover { background: rgba(18, 22, 48, 0.08); }
+.hp-peek-ask:focus-visible, .hp-peek-x:focus-visible { outline: 2px solid #044EF4; outline-offset: 2px; }
+@keyframes hp-peek-in { from { opacity: 0; transform: translateY(calc(-100% - 26px)) scale(.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .hp-launch:not(.hp-seen):not(.hp-calling):not([aria-expanded="true"]) { animation: none; }
+  .hp-peek { animation: none; }
+}
+
+.hp-card {
+  /* Beside the launcher: right edge, vertically centered, to its left (16px margin + 96px + 12px gap). */
+  position: fixed; right: 124px; top: 50%; transform: translateY(-50%); z-index: 210;
+  width: 360px; max-height: min(480px, 70vh, calc(100vh - 32px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--hp-surface); color: var(--hp-text-2);
+  border: 1px solid var(--hp-border); border-radius: 12px; box-shadow: var(--hp-shadow);
+  font: 13px/1.5 var(--hp-font);
+}
+.hp-card[hidden] { display: none; }
+/* The connect drawer is open: step aside (state is kept). */
+.hp-launch.hp-away, .hp-card.hp-away { display: none; }
+
+.hp-head { display: flex; align-items: center; gap: 6px; padding: 14px 8px 14px 16px; border-bottom: 1px solid var(--hp-border); }
+.hp-who { flex: 1; min-width: 0; line-height: 1.25; }
+.hp-title { margin: 0; color: var(--hp-text); font: 600 15px/1.2 var(--hp-head-font); letter-spacing: -0.02em; white-space: nowrap; }
+
+/* Call buttons: two compact, labeled secondary pills. The live one becomes a red "End" pill. */
+.hp-ft {
+  flex: none; height: 32px; padding: 0 10px 0 8px; border: 1px solid var(--hp-control); border-radius: 100px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  background: transparent; color: #fff; font: 600 13px/1 var(--hp-font); cursor: pointer;
+  transition: background .15s ease;
+}
+.hp-ft:hover:not(:disabled) { background: var(--hp-raised); }
+.hp-ft svg { width: 15px; height: 15px; }
+.hp-ft:disabled { background: var(--hp-disabled-bg); border-color: transparent; color: var(--hp-subtle); cursor: not-allowed; }
+.hp-ft.hp-live { background: var(--hp-danger); border-color: var(--hp-danger); color: #fff; }
+.hp-ft.hp-live:hover:not(:disabled) { background: var(--hp-danger-hover); border-color: var(--hp-danger-hover); }
+.hp-close {
+  flex: none; width: 28px; height: 28px; border: 0; border-radius: 100px; padding: 0;
+  display: grid; place-items: center; background: transparent; color: var(--hp-muted); cursor: pointer;
+}
+.hp-close:hover { background: rgba(255, 255, 255, 0.06); color: var(--hp-text); }
+.hp-close svg { width: 16px; height: 16px; }
+
+/* Inline call row lives here. Container so the widget can lay out for the card's width. */
+.hp-call-area {
+  flex: none; padding: 10px 12px; border-bottom: 1px solid var(--hp-border);
+  container-type: inline-size;
+}
+/* Hidden while empty or while every child is hidden (the widget keeps a hidden bar until connected). */
+.hp-call-area:empty, .hp-call-area:not(:has(> :not([hidden]))) { display: none; }
+/* The card supplies the divider; drop the widget's own top rule and spacing. */
+.hp-call-area.hcw-inline .hcw-callbar { margin-top: 0; padding-top: 0; border-top: 0; }
+
+.hp-transcript {
+  flex: 1 1 auto; min-height: 96px; overflow-y: auto; overflow-x: hidden; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.hp-msg { max-width: 85%; padding: 8px 11px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hp-bot { align-self: flex-start; background: var(--hp-raised); color: var(--hp-text-2); border-bottom-left-radius: 4px; }
+.hp-user { align-self: flex-end; background: var(--hp-blue); color: #fff; font-weight: 500; border-bottom-right-radius: 4px; }
+.hp-link, .hp-link:visited { color: var(--hp-link); text-decoration: underline; transition: color .15s ease; }
+.hp-link:visited { color: var(--hp-muted); }
+.hp-link:hover { color: var(--hp-link-hover); }
+.hp-user .hp-link, .hp-user .hp-link:visited, .hp-user .hp-link:hover { color: #fff; }
+.hp-docs-label { font: 400 10.5px var(--hp-mono); color: var(--hp-muted); }
+.hp-thinking { color: var(--hp-muted); }
+.hp-thinking::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: hp-dots 1.2s steps(4, end) infinite; }
+@keyframes hp-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .hp-thinking::after { animation: none; content: "..."; } }
+
+/* Suggestions sit inside the conversation: compact fuchsia-tint badges, left-aligned, wrapping. */
+.hp-welcome { display: flex; flex-direction: column; gap: 8px; }
+.hp-welcome-text { margin: 0; color: var(--hp-muted); font-size: 12.5px; }
+.hp-suggest { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; max-width: 100%; }
+.hp-chip {
+  max-width: 100%; padding: 4px 11px; border-radius: 14px; text-align: left; cursor: pointer;
+  font: 400 12.5px/1.35 var(--hp-font); color: var(--hp-text);
+  background: rgba(247, 42, 114, 0.12); border: 1px solid rgba(247, 42, 114, 0.35);
+  transition: background .15s ease;
+}
+.hp-chip:hover { background: rgba(247, 42, 114, 0.2); }
+
+/* Status notes: raised background, secondary text, no colored fills. */
+.hp-status {
+  flex: none; margin: 0 12px 8px; padding: 7px 10px; border-radius: 8px;
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  background: var(--hp-raised); color: var(--hp-text-2); font-size: 12px;
+}
+.hp-status[hidden] { display: none; }
+.hp-handoff span::before { content: "\2713  "; color: var(--hp-link); }
+.hp-retry {
+  flex: none; padding: 3px 10px; border: 1px solid var(--hp-control); border-radius: 8px;
+  background: transparent; color: #fff; font-weight: 600; cursor: pointer;
+}
+.hp-retry:hover { background: rgba(255, 255, 255, 0.06); }
+
+.hp-composer {
+  flex: none; display: flex; gap: 6px; align-items: center; margin: 0 12px 12px;
+  background: var(--hp-input-bg); border: 1px solid var(--hp-control); border-radius: 100px;
+  padding: 4px 4px 4px 14px; transition: border-color .15s ease, box-shadow .15s ease;
+}
+/* One focus indicator: the wrapper's border. The input itself shows nothing. */
+.hp-composer:focus-within { border-color: var(--hp-blue); }
+.hp-card .hp-input:focus, .hp-card .hp-input:focus-visible { outline: 0; box-shadow: none; border: 0; }
+.hp-input { flex: 1; min-width: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: #fff; font-size: 13px; padding: 4px 0; }
+.hp-input::placeholder { color: var(--hp-muted); opacity: 1; }
+.hp-send {
+  flex: none; width: 30px; height: 30px; border: 0; border-radius: 100px; padding: 0;
+  display: grid; place-items: center; background: var(--hp-blue); color: #fff; cursor: pointer;
+  transition: background .15s ease;
+}
+.hp-send:hover:not(:disabled) { background: var(--hp-blue-hover); }
+.hp-send:active:not(:disabled) { background: var(--hp-blue-active); }
+.hp-send svg { width: 15px; height: 15px; }
+.hp-send:disabled { background: var(--hp-disabled-bg); color: var(--hp-subtle); cursor: not-allowed; }
+
+.hp-launch:focus-visible, .hp-card button:focus-visible, .hp-transcript:focus-visible, .hp-link:focus-visible {
+  outline: 2px solid var(--hp-text); outline-offset: 2px;
+}
+
+/* Resize grip on the top-left corner (card is anchored right). Desktop only. */
+.hp-grip {
+  position: absolute; top: 0; left: 0; width: 20px; height: 20px; padding: 0; margin: 0; border: 0;
+  background: transparent; cursor: nwse-resize; z-index: 2; border-radius: 12px 0 0 0; touch-action: none;
+}
+.hp-grip::before {
+  content: ""; position: absolute; top: 5px; left: 5px; width: 9px; height: 9px;
+  border-top: 2px solid var(--hp-muted); border-left: 2px solid var(--hp-muted); border-radius: 2px 0 0 0;
+}
+.hp-grip:hover::before { border-color: #fff; }
+@media (min-width: 768px) {
+  .hp-card.hp-sized {
+    width: var(--hp-w); height: var(--hp-h); min-width: 300px; min-height: 360px;
+    max-width: none; max-height: none; /* the script clamps against the zoom-corrected viewport */
+  }
+}
+@media (min-width: 1220px) {
+  .hp-card.hp-sized { top: auto; bottom: var(--hp-b); transform: none; }
+}
+
+/* Narrow screens: near full width at the bottom, still compact; 48px touch targets. */
+/* Below the breakpoint a docked side pill would sit on the 980px content column: use bottom-right. */
+@media (max-width: 1219px) {
+  .hp-card { right: 16px; top: auto; bottom: 156px; transform: none; max-height: min(480px, 70vh, calc(100vh - 172px)); }
+  .hp-launch { top: auto; bottom: 96px; transform: none; }
+  .hp-peek { top: auto; bottom: 154px; transform: none; }
+  @keyframes hp-peek-in { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+}
+@media (max-width: 767px) {
+  .hp-card { left: 16px; width: auto; max-height: 70vh; }
+  .hp-grip { display: none; }
+  .hp-ft { height: 48px; padding: 0 10px 0 9px; font-size: 14px; }
+  .hp-ft svg { width: 18px; height: 18px; }
+  .hp-close { width: 48px; height: 48px; }
+  .hp-chip { min-height: 44px; padding: 8px 14px; }
+  .hp-composer { min-height: 48px; }
+  .hp-send { width: 40px; height: 40px; }
+  .hp-retry { min-height: 48px; padding: 0 14px; }
+}

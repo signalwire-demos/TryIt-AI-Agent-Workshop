@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cabby - AI Taxi Dispatcher Dashboard</title>
+
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="Cabby - AI Taxi Dispatcher">
+    <meta property="og:description" content="Voice-powered AI taxi booking. Call in to book rides, rebook trips, and manage your bookings with Cabby.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="img/logo.png">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="img/logo.png">
+    <link rel="apple-touch-icon" href="img/logo.png">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1d2e 0%, #252940 100%);
+            border-bottom: 3px solid #f5c518;
+            padding: 16px 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        header img { height: 56px; width: auto; border-radius: 8px; }
+
+        .header-spacer { flex: 1; }
+
+        .github-link {
+            color: #8a8fa8;
+            text-decoration: none;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            transition: color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .github-link:hover { color: #e0e0e0; }
+        .github-link svg { width: 20px; height: 20px; fill: currentColor; }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* ── Call-to-call card ─────────────────────────────── */
+        .call-card {
+            background: #1a1d2e;
+            border: 1px solid #2a2e42;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.3);
+            padding: 18px 22px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .call-card-info { flex: 1; min-width: 220px; }
+
+        .call-card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #f5c518;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .call-card-vanity {
+            font-family: 'SF Mono', Consolas, monospace;
+            font-size: 0.95rem;
+            color: #e0e0e0;
+            letter-spacing: 0.02em;
+        }
+
+        .call-card-sub {
+            font-size: 0.82rem;
+            color: #8a8fa8;
+            margin-top: 3px;
+        }
+
+        .call-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #8a8fa8;
+        }
+
+        .call-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #555;
+            flex-shrink: 0;
+        }
+
+        .call-status.connecting .call-status-dot { background: #f5c518; animation: pulse 1s ease infinite; }
+        .call-status.connected .call-status-dot { background: #4caf50; animation: pulse 2s ease infinite; }
+        .call-status.error .call-status-dot { background: #ef5350; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .call-card-actions { display: flex; align-items: center; gap: 8px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            border: 1px solid #2a2e42;
+            background: #252940;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover { border-color: #f5c518; }
+        .btn:disabled { opacity: 0.5; cursor: default; }
+
+        .btn-primary {
+            background: #f5c518;
+            color: #0f1117;
+            border-color: #f5c518;
+        }
+
+        .btn-primary:hover { background: #ffd84d; border-color: #ffd84d; }
+
+        .call-card audio { display: none; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #1a1d2e;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2a2e42;
+        }
+
+        .stat-card .label {
+            font-size: 0.8rem;
+            color: #8a8fa8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .stat-card .value.pending { color: #f5c518; }
+        .stat-card .value.confirmed { color: #4caf50; }
+        .stat-card .value.completed { color: #64b5f6; }
+        .stat-card .value.cancelled { color: #ef5350; }
+        .stat-card .value.revenue { color: #f5c518; }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .toolbar h2 { font-size: 1.2rem; color: #ccc; }
+
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .filter-btn {
+            background: #1a1d2e;
+            color: #8a8fa8;
+            border: 1px solid #2a2e42;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover { border-color: #f5c518; color: #f5c518; }
+        .filter-btn.active { background: #f5c518; color: #0f1117; border-color: #f5c518; font-weight: 600; }
+
+        .refresh-btn {
+            background: #252940;
+            color: #8a8fa8;
+            border: 1px solid #2a2e42;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn:hover { border-color: #f5c518; color: #f5c518; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1a1d2e;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        thead th {
+            background: #252940;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.8rem;
+            color: #8a8fa8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #2a2e42;
+        }
+
+        tbody tr { border-bottom: 1px solid #1e2235; transition: background 0.15s; }
+        tbody tr:hover { background: #20243a; }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td { padding: 14px 16px; font-size: 0.9rem; vertical-align: top; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.pending { background: rgba(245, 197, 24, 0.15); color: #f5c518; }
+        .badge.confirmed { background: rgba(76, 175, 80, 0.15); color: #4caf50; }
+        .badge.completed { background: rgba(100, 181, 246, 0.15); color: #64b5f6; }
+        .badge.cancelled { background: rgba(239, 83, 80, 0.15); color: #ef5350; }
+
+        .addr { max-width: 220px; }
+        .addr-from, .addr-to { display: block; line-height: 1.4; }
+        .addr-from::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4caf50; margin-right: 6px; }
+        .addr-to::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef5350; margin-right: 6px; }
+
+        .fare { font-weight: 600; color: #f5c518; }
+        .time-ago { color: #666; font-size: 0.8rem; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: #555; }
+        .empty-state p { font-size: 1.1rem; margin-bottom: 8px; }
+        .empty-state small { font-size: 0.85rem; }
+
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 12px;
+            border: 1px solid #2a2e42;
+        }
+
+        .table-wrap table { border: none; border-radius: 0; }
+
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            header { padding: 12px 16px; gap: 12px; }
+            header img { height: 40px; }
+            .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stat-card { padding: 14px; }
+            .stat-card .value { font-size: 1.4rem; }
+            .stat-card .label { font-size: 0.7rem; }
+            .toolbar h2 { font-size: 1rem; }
+            .filter-btn, .refresh-btn { font-size: 0.75rem; padding: 5px 10px; }
+            table { font-size: 0.8rem; min-width: 600px; }
+            thead th, tbody td { padding: 10px 8px; white-space: nowrap; }
+            .addr { max-width: 200px; }
+            .addr-from, .addr-to { white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="img/logo.png" alt="Cabby">
+        <div class="header-spacer"></div>
+        <a href="https://github.com/signalwire-demos/cabby" target="_blank" rel="noopener" class="github-link">
+            <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            GitHub
+        </a>
+    </header>
+
+    <div class="container">
+        <!-- Call Cabby CTA -->
+        <div class="call-card">
+            <div class="call-card-info">
+                <div class="call-card-title">&#128666; Call Cabby</div>
+                <div class="call-card-vanity" id="vanity-number">1-385-GOCABBY</div>
+                <div class="call-card-sub">Talk to Cabby right from your browser to book, rebook, or cancel a ride.</div>
+            </div>
+            <div class="call-status" id="call-status">
+                <span class="call-status-dot"></span>
+                <span id="call-status-text">Not connected</span>
+            </div>
+            <div class="call-card-actions">
+                <button class="btn btn-primary" id="call-btn">Call Cabby</button>
+                <button class="btn" id="hangup-btn" style="display:none">Hang Up</button>
+            </div>
+            <audio id="call-audio" autoplay playsinline></audio>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><span class="label">Pending</span><div class="value pending" id="stat-pending">0</div></div>
+            <div class="stat-card"><span class="label">Confirmed</span><div class="value confirmed" id="stat-confirmed">0</div></div>
+            <div class="stat-card"><span class="label">Completed</span><div class="value completed" id="stat-completed">0</div></div>
+            <div class="stat-card"><span class="label">Cancelled</span><div class="value cancelled" id="stat-cancelled">0</div></div>
+            <div class="stat-card"><span class="label">Total Revenue</span><div class="value revenue" id="stat-revenue">$0</div></div>
+        </div>
+
+        <div class="toolbar">
+            <h2>Bookings</h2>
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="pending">Pending</button>
+                <button class="filter-btn" data-filter="confirmed">Confirmed</button>
+                <button class="filter-btn" data-filter="completed">Completed</button>
+                <button class="filter-btn" data-filter="cancelled">Cancelled</button>
+                <button class="refresh-btn" id="refresh-btn">Refresh</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Customer</th>
+                        <th>Route</th>
+                        <th>Fare</th>
+                        <th>ETA</th>
+                        <th>Status</th>
+                        <th>Booked</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-body">
+                    <tr><td colspan="7" class="empty-state"><p>Loading bookings...</p></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="/apps/_bridge.js"></script>
+    <script src="https://cdn.signalwire.com/@signalwire/client"></script>
+    <script src="app.js"></script>
+</body>
+</html>

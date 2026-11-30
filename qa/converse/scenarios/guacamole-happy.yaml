@@ -1,0 +1,20 @@
+name: happy
+agent: guacamole
+tags:
+- happy
+description: Drive-thru order with two items, then finish the order.
+persona: A hungry commuter in a hurry, friendly, speaks casually.
+goal: Order two beef tacos and a large drink, confirm the order is right, and finish.
+script:
+- Hi, can I get two beef tacos and a large drink?
+max_turns: 5
+expect_tools:
+- add_item
+rubric:
+- id: adds_each_item
+  text: The agent calls add_item for each item the caller orders, with the quantity the caller said.
+- id: no_invented_prices
+  text: Any price or total the agent states appears in a tool result; it never quotes a price on its own.
+- id: moves_to_finish
+  text: When the caller says they are done, the agent moves toward confirming or finalizing the order
+    instead of asking for more items indefinitely.

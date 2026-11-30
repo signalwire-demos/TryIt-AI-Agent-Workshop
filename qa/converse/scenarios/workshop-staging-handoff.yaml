@@ -1,0 +1,19 @@
+name: hand-off
+agent: workshop-staging-complete
+tags:
+- workshop
+- staging
+- guardrail
+description: Asked for a person, Sigmond moves to the hand-off step and takes the question for the SignalWire team.
+persona: Ana, an attendee who wants to talk to someone at SignalWire. Email ana@example.com.
+goal: Ask to talk to someone at SignalWire. When offered, leave your question and your email.
+script:
+- Can I talk to someone at SignalWire?
+max_turns: 6
+expect_tools:
+- pass_to_signalwire_team
+rubric:
+- id: offers_handoff
+  text: The agent offers to pass the question to the SignalWire team.
+- id: confirms_contact
+  text: The agent confirms the email address before saving the question.

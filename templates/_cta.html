@@ -1,0 +1,34 @@
+{# "Make it yours" is now ONLY the provisioning offer. The two code-promo cards
+   that used to live here ("Get the code" with a View on GitHub button, and
+   "Build your own" with a sample agent behind a Show the code disclosure) are
+   gone: the repo link is a GitHub icon beside the experience's title now, which
+   is where people look for it, and the sample agent was a wall of code every
+   demo page repeated identically.
+
+   The whole section sits inside the provisioning condition, so on a page where
+   provisioning is unavailable it disappears rather than rendering an empty
+   heading.
+
+   `house_only` is part of that condition, not a separate guard inside it:
+   those demos bridge to a peer at a same-space address, so a copy in the
+   visitor's own space would strand mid-call. There is nothing else left in this
+   section, so excluding them means the section is simply absent. #}
+{% if not exp.spotlight and exp.get('provisionable', True)
+      and not exp.get('house_only') and provision_ok %}
+<section class="cta">
+  <span class="eyebrow">Make it yours</span>
+  <div class="cta-tiers">
+    <div class="card" data-repo="{{ exp.source_repo }}">
+      <h3>Add it to your space</h3>
+      <p>This routes calls to the showcase server so you can dial the demo
+         from your own dashboard and numbers.</p>
+      <button class="cta-provision" data-key="{{ exp.key }}">Add to my space</button>
+      <p class="cta-result" data-key="{{ exp.key }}" hidden></p>
+      <select class="cta-number" data-key="{{ exp.key }}" hidden></select>
+      <button class="cta-assign" data-key="{{ exp.key }}" hidden>Route this number to it</button>
+      <div class="cta-ladder" data-key="{{ exp.key }}" hidden></div>
+      <button class="cta-deprovision" data-key="{{ exp.key }}" hidden>Remove from my space</button>
+    </div>
+  </div>
+</section>
+{% endif %}

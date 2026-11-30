@@ -1,0 +1,43 @@
+{% extends "admin/_layout.html" %}
+{% set page_title = "Fleet" %}
+{% set page_note = "Every registered experience and how much use it actually gets." %}
+
+{% block panel %}
+<div class="adm-grid">
+  {% for r in rows %}
+  {% set health = None %}
+  {% if last_validation %}
+    {% for res in last_validation.results %}{% if res.key == r.key %}{% set health = res %}{% endif %}{% endfor %}
+  {% endif %}
+  <article class="adm-tile{% if health and not health.ok %} is-bad{% endif %}{% if not r.call_count %} is-cold{% endif %}">
+    <div class="adm-tile-top">
+      <b>{{ r.title }}</b>
+      {% if health %}
+        <span class="adm-pill {{ 'is-ok' if health.ok else 'is-bad' }}">
+          {{ "Healthy" if health.ok else "Failing" }}</span>
+      {% endif %}
+    </div>
+    <div class="adm-mono adm-dim adm-tile-meta">
+      {{ r.key }} · {{ r.channel|upper }}
+    </div>
+    <div class="adm-tile-bar">
+      <div class="adm-tile-fill"
+           style="width: {{ ((r.call_count / busiest) * 100)|round|int if busiest else 0 }}%"></div>
+    </div>
+    <div class="adm-tile-foot">
+      <span class="adm-mono adm-tile-n">{{ r.call_count }}</span>
+      <span class="adm-mono adm-dim">
+        {{ r.tool_count if r.tool_count is not none else "?" }} tools
+      </span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if not last_validation %}
+<p class="adm-sub adm-mt">
+  Tile health is blank until the agents are checked.
+  <a href="/admin/validator">Run the validator</a>.
+</p>
+{% endif %}
+{% endblock %}

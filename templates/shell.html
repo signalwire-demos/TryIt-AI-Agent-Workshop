@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SignalWire Showcase{% endblock %}</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/nav-drawer.css">
+  <link rel="stylesheet" href="/static/status-bar.css?v={{ asset_v }}">
+  <script src="/static/nav-drawer.js?v={{ asset_v }}"></script>
+  <script src="/static/status-bar.js?v={{ asset_v }}" defer></script>
+  <style>
+    /* Held only between first paint and shell.js mounting the right view. */
+    .deep-link-pending #demo-mount { visibility: hidden; }
+  </style>
+  <script>
+    // A URL fragment never reaches the server, so this document always ships
+    // partials/overview_content.html inside #demo-mount: "/experiences#/ginos"
+    // arrives as a bare request for /experiences. shell.js can only resolve
+    // the hash after the document parses, so the overview would paint first
+    // and get swapped a moment later, which reads as the showcase flashing up
+    // before the app. Mark the document now, before #demo-mount is parsed, and
+    // let shell.js clear the mark once it has mounted the target view.
+    //
+    // Only a hash that actually names a view counts: "", "#" and "#/" are all
+    // the overview, which must stay visible. An unknown key resolves back to
+    // the overview in shell.js, which reveals the mount either way, so a bad
+    // deep link can never strand the page blank.
+    if (location.hash.slice(0, 2) === '#/' && location.hash.slice(2)) {
+      document.documentElement.classList.add('deep-link-pending');
+    }
+  </script>
+</head>
+<body data-page="shell">
+  <nav class="topbar">
+    <button id="nav-burger" class="nav-burger" aria-label="Open showcase menu" aria-expanded="false" aria-controls="nav-drawer">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="brand" href="https://signalwire.com" target="_blank" rel="noopener" aria-label="SignalWire home">
+      <img class="brand-mark" src="https://mcdn.signalwire.com/images/v2/loud/LogoLarge.png" alt="SignalWire logo">
+      <span class="brand-word">SignalWire &middot; Showcase</span>
+    </a>
+    <script>document.addEventListener("DOMContentLoaded", function () { window.ShowcaseNav && window.ShowcaseNav.init(); });</script>
+    <nav>
+      <a href="https://signalwire.com/docs/server-sdks/reference/python" target="_blank" rel="noopener">Docs</a>
+      <a href="https://github.com/orgs/signalwire-demos" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://ai.signalwire.com/" target="_blank" rel="noopener">SignalWire AI</a>
+    </nav>
+    <!-- The credentials chip in the status strip is the visible login
+         control; connect.js still needs this button as its drawer trigger,
+         so it stays in the DOM, hidden. -->
+    <div class="nav-right">
+      <button id="connect-open" class="btn-ghost" hidden>Connect your space</button>
+      <span id="connect-status" hidden></span>
+    </div>
+  </nav>
+  {% include "_connect.html" %}
+  <script>
+    // Rail-free routing data: the shared nav drawer is the only menu, so
+    // shell.js needs these two lists (not DOM lookups) to tell a hosted-iframe
+    // app from an in-shell demo module and to validate deep-link hashes.
+    window.SHOWCASE_DEMO_KEYS = [
+      {%- for grp in rail_groups %}{% for e in grp["items"] %}{% if e.live or e.spotlight %}"{{ e.key }}",{% endif %}{% endfor %}{% endfor -%}
+    ];
+    window.SHOWCASE_HOSTED_KEYS = [
+      {%- for grp in rail_groups %}{% for e in grp["items"] %}{% if e.hosted_ui %}"{{ e.key }}",{% endif %}{% endfor %}{% endfor -%}
+    ];
+    window.SHOWCASE_EXTERNAL_FRAMES = {{ external_frames | tojson }};
+    window.SHOWCASE_ASSET_V = "{{ asset_v }}";
+  </script>
+  <div class="shell">
+    <main id="demo-mount" class="shell-main">{% include "partials/overview_content.html" %}</main>
+    <!-- Floating FAB, visible on every view (native, hosted, external, and
+         overview) so the Event Log follows the user across the whole
+         showcase. Lives outside .topbar: its backdrop-filter would
+         otherwise become the containing block for this fixed element. -->
+    <button id="tools-drawer-toggle" class="tools-drawer-toggle" aria-expanded="false" aria-controls="tools-drawer" hidden>Event Log</button>
+    <aside id="tools-drawer" class="tools-drawer" hidden aria-label="Event Log">
+      <!-- Captured/observability panel for hosted apps is a deferred follow-up:
+           it needs the iframe app to stamp the showcase session id or a
+           call-end bridge signal so /api/calls/latest can be fetched per
+           session. Console-only until then. -->
+      <div class="tools-drawer-head">
+        <span class="tools-drawer-dot" aria-hidden="true"></span> Event Log
+        <span class="tools-drawer-sub">this app's tool calls, live</span>
+        <button type="button" id="tools-drawer-clear" class="tools-drawer-clear">Clear</button>
+      </div>
+      <!-- The dock takes over this node at load (see shell.js). It keeps
+           .console-feed as the fallback class for the ToolConsole path, used
+           only if tool-dock.js failed to load. -->
+      <div id="console-feed-drawer" class="console-feed"><p class="tools-drawer-empty">Start a call — tool calls appear here as they run.</p></div>
+    </aside>
+  </div>
+  <script>
+    window.SHOWCASE_SESSION_ID = "{{ session_id }}";
+    window.GINOS_ASSET_BASE = '/static/ginos/assets/';
+  </script>
+  <script src="https://cdn.signalwire.com/@signalwire/client"></script>
+  <script src="/static/showcase-call.js?v={{ asset_v }}"></script>
+  <script src="/static/orb.js?v={{ asset_v }}"></script>
+  <script src="/static/console.js?v={{ asset_v }}"></script>
+  <!-- Must load before shell.js, which picks ToolDock over ToolConsole for the drawer. -->
+  <script src="/static/tool-dock.js?v={{ asset_v }}"></script>
+  <!-- Must load before shell.js, which attaches the drawer's top-left resize grip. -->
+  <script src="/static/corner-resize.js?v={{ asset_v }}"></script>
+  <script src="/static/observability.js?v={{ asset_v }}"></script>
+  <!-- Demo entry scripts register window.SHOWCASE_DEMOS[key].init/destroy so
+       shell.js can mount and tear them down. orb.js (CallOrb) must load
+       before sidecar/app.js and order_desk/app.js, which construct it for
+       their voice-orb stage. chat-panel.js must load before order_desk/app.js,
+       which constructs a ChatPanel for its text side.
+       ginos, guacamole, bobbys, afterhours, and utility are hosted verbatim
+       in an iframe (/apps/<key>/) and have no entry script here. -->
+  <script src="/static/sidecar/app.js?v={{ asset_v }}"></script>
+  <script src="/static/chat-panel.js?v={{ asset_v }}"></script>
+  <script src="/static/order_desk/app.js?v={{ asset_v }}"></script>
+  <script src="/static/spotlight.js?v={{ asset_v }}"></script>
+  <script src="/static/veronica/app.js?v={{ asset_v }}"></script>
+  <script src="/static/assistant/app.js?v={{ asset_v }}"></script>
+  <script src="/static/assistant_live.js?v={{ asset_v }}"></script>
+  <script src="/static/housecall.js?v={{ asset_v }}"></script>
+  <script src="/static/penny.js?v={{ asset_v }}"></script>
+  <script src="/static/concierge.js?v={{ asset_v }}"></script>
+  <script src="/static/shell.js?v={{ asset_v }}"></script>
+  <script src="/static/connect.js?v={{ asset_v }}"></script>
+</body>
+</html>
