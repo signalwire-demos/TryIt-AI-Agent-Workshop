@@ -1,0 +1,259 @@
+name: Deploy
+
+# Ships tryit to Dokku as the app `tryit`.
+#
+# - The app name is not the repo name (Dokku app names are lowercase), so this
+#   cannot use the org's shared reusable workflow, which derives the app from
+#   the repo. It borrows that workflow's credentials instead: DOKKU_HOST and
+#   DOKKU_SSH_PRIVATE_KEY are org secrets.
+# - It passes the app an explicit list of settings, never `secrets: inherit`.
+#   The org's SIGNALWIRE_* secrets belong to a different space, and its
+#   SIGNALWIRE_SIGNING_KEY must not reach this app: visitors connect their own
+#   spaces, whose webhooks are signed with their own keys.
+# - House-space credentials are handed over only once tryit.signalwire.com
+#   resolves to the Dokku host. Before that the app runs on tryit.signalwire.io
+#   with house demos off. With house credentials it repoints the house space's
+#   demo handlers at its own APP_URL on the next page load, so two live copies
+#   would keep taking the demos off each other.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-tryit
+  cancel-in-progress: false
+
+env:
+  APP: tryit
+  DB: tryit-db
+  CANONICAL_DOMAIN: tryit.signalwire.com
+
+jobs:
+  deploy:
+    name: Deploy to Dokku
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # Dokku needs real history, not a shallow clone
+
+      - name: Required config is present
+        env:
+          DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
+          DOKKU_SSH_PRIVATE_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
+        run: |
+          missing=()
+          for k in DOKKU_HOST DOKKU_SSH_PRIVATE_KEY; do
+            [[ -n "${!k}" ]] || missing+=("$k")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::missing secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: SSH to the Dokku host
+        env:
+          DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
+          DOKKU_SSH_PRIVATE_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DOKKU_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DOKKU_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat >> ~/.ssh/config <<EOF
+          Host dokku
+            HostName $DOKKU_HOST
+            User dokku
+            IdentityFile ~/.ssh/deploy_key
+            StrictHostKeyChecking no
+          EOF
+          chmod 600 ~/.ssh/config
+          ssh dokku version
+
+      - name: Decide the domain
+        env:
+          DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
+          BASE_DOMAIN: ${{ vars.BASE_DOMAIN || 'signalwire.io' }}
+        run: |
+          # The canonical domain is live here only when DNS says so. Compare
+          # addresses, not names: DOKKU_HOST may be a hostname or an IP.
+          host_ips=$(getent ahostsv4 "$DOKKU_HOST" | awk '{print $1}' | sort -u)
+          canon_ips=$(getent ahostsv4 "$CANONICAL_DOMAIN" | awk '{print $1}' | sort -u || true)
+          if [[ -n "$canon_ips" && "$canon_ips" == "$host_ips" ]]; then
+            {
+              echo "LIVE=true"
+              echo "DOMAIN=${CANONICAL_DOMAIN}"
+              echo "DOMAINS=${CANONICAL_DOMAIN} ${APP}.${BASE_DOMAIN}"
+            } >> "$GITHUB_ENV"
+            echo "$CANONICAL_DOMAIN points here: serving it, with house credentials"
+          else
+            {
+              echo "LIVE=false"
+              echo "DOMAIN=${APP}.${BASE_DOMAIN}"
+              echo "DOMAINS=${APP}.${BASE_DOMAIN}"
+            } >> "$GITHUB_ENV"
+            echo "::notice::$CANONICAL_DOMAIN does not point here yet: deploying to ${APP}.${BASE_DOMAIN} with house demos off"
+          fi
+
+      - name: Create the app and its database
+        run: |
+          # shellcheck disable=SC2029  # values are meant to expand before ssh
+          ssh dokku apps:exists "$APP" 2>/dev/null || ssh dokku apps:create "$APP"
+          # The app keeps generated passwords in its database. A SQLite file
+          # would be wiped by every deploy, and with it the SWML password
+          # already written into the house space's handlers.
+          ssh dokku postgres:exists "$DB" 2>/dev/null || ssh dokku postgres:create "$DB"
+          if ! ssh dokku postgres:linked "$DB" "$APP" 2>/dev/null; then
+            ssh dokku postgres:link --no-restart "$DB" "$APP"
+          fi
+          # One process, always: sessions and SSE streams live in memory.
+          ssh dokku ps:scale --skip-deploy "$APP" web=1
+
+      - name: Set config
+        env:
+          # House space. Separate names on purpose: the org's SIGNALWIRE_*
+          # secrets are a different space and must never fill in for these.
+          HOUSE_SPACE: ${{ secrets.TRYIT_SIGNALWIRE_SPACE_NAME }}
+          HOUSE_PROJECT: ${{ secrets.TRYIT_SIGNALWIRE_PROJECT_ID }}
+          HOUSE_TOKEN: ${{ secrets.TRYIT_SIGNALWIRE_TOKEN }}
+          HOUSE_PHONE: ${{ secrets.TRYIT_SIGNALWIRE_PHONE_NUMBER }}
+          # Optional. Unset ones are cleared on the app, so a removed secret
+          # does not linger from an earlier deploy. Access credentials carry a
+          # TRYIT_ prefix so a same-named org secret can never stand in.
+          ADMIN_EMAIL: ${{ secrets.TRYIT_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.TRYIT_ADMIN_PASSWORD }}
+          SWML_BASIC_AUTH_PASSWORD: ${{ secrets.TRYIT_SWML_BASIC_AUTH_PASSWORD }}
+          POSTPROMPT_AUTH_PASSWORD: ${{ secrets.TRYIT_POSTPROMPT_AUTH_PASSWORD }}
+          SIGNALWIRE_SWAIG_SECRET: ${{ secrets.TRYIT_SIGNALWIRE_SWAIG_SECRET }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          SIGMOND_SEARCH_URL: ${{ secrets.SIGMOND_SEARCH_URL }}
+          SIGMOND_SEARCH_USER: ${{ secrets.SIGMOND_SEARCH_USER }}
+          SIGMOND_SEARCH_PASSWORD: ${{ secrets.SIGMOND_SEARCH_PASSWORD }}
+          INSURANCE_SECRET: ${{ secrets.INSURANCE_SECRET }}
+          INSURANCE_KEY: ${{ secrets.INSURANCE_KEY }}
+        run: |
+          args=("APP_URL=https://${DOMAIN}")
+          unset_keys=(SIGNALWIRE_SIGNING_KEY SWML_PROXY_URL_BASE)
+
+          if [[ "$LIVE" == "true" ]]; then
+            for k in HOUSE_SPACE HOUSE_PROJECT HOUSE_TOKEN; do
+              [[ -n "${!k}" ]] || { echo "::error::$CANONICAL_DOMAIN points here but TRYIT_SIGNALWIRE_* secrets are missing"; exit 1; }
+            done
+            args+=("SIGNALWIRE_SPACE_NAME=${HOUSE_SPACE}"
+                   "SIGNALWIRE_PROJECT_ID=${HOUSE_PROJECT}"
+                   "SIGNALWIRE_TOKEN=${HOUSE_TOKEN}")
+            if [[ -n "$HOUSE_PHONE" ]]; then
+              args+=("SIGNALWIRE_PHONE_NUMBER=${HOUSE_PHONE}")
+            else
+              unset_keys+=(SIGNALWIRE_PHONE_NUMBER)
+            fi
+          else
+            unset_keys+=(SIGNALWIRE_SPACE_NAME SIGNALWIRE_SPACE SIGNALWIRE_PROJECT_ID
+                         SIGNALWIRE_TOKEN SIGNALWIRE_API_TOKEN SIGNALWIRE_PHONE_NUMBER)
+          fi
+
+          for k in ADMIN_EMAIL ADMIN_PASSWORD SWML_BASIC_AUTH_PASSWORD \
+                   POSTPROMPT_AUTH_PASSWORD SIGNALWIRE_SWAIG_SECRET \
+                   GOOGLE_MAPS_API_KEY TMDB_API_KEY RAPIDAPI_KEY \
+                   SIGMOND_SEARCH_URL SIGMOND_SEARCH_USER SIGMOND_SEARCH_PASSWORD \
+                   INSURANCE_SECRET INSURANCE_KEY; do
+            if [[ -n "${!k}" ]]; then args+=("${k}=${!k}"); else unset_keys+=("$k"); fi
+          done
+
+          # shellcheck disable=SC2029  # values are meant to expand before ssh
+          # --no-restart: the push below restarts the app. Output is dropped
+          # because config:set echoes values.
+          ssh dokku config:unset --no-restart "$APP" "${unset_keys[@]}" > /dev/null 2>&1 || true
+          ssh dokku config:set --no-restart "$APP" "${args[@]}" > /dev/null
+          echo "set ${#args[@]} variables, cleared ${#unset_keys[@]}"
+
+      - name: Set the domains
+        run: |
+          # shellcheck disable=SC2086  # DOMAINS is a space-separated list
+          ssh dokku domains:set "$APP" $DOMAINS
+
+      - name: Push
+        run: |
+          # Push through the `dokku` ssh alias: the deploy key is bound to it.
+          git remote add dokku "dokku:${APP}"
+          out=$(git push dokku "HEAD:refs/heads/main" --force 2>&1) || {
+            echo "$out"; exit 1;
+          }
+          echo "$out"
+          # An unchanged tree pushes nothing; rebuild so config changes apply.
+          if grep -q "Everything up-to-date" <<<"$out"; then
+            echo "no code change; rebuilding to pick up config"
+            ssh dokku ps:rebuild "$APP"
+          fi
+
+      - name: Certificate
+        run: |
+          # Non-fatal: a missing cert is worth a warning, not a failed deploy.
+          # Re-requested when the domain list grows at cutover.
+          timeout 180 ssh dokku letsencrypt:enable "$APP" \
+            || echo "::warning::letsencrypt:enable did not complete for $DOMAINS"
+
+      - name: The app answers
+        run: |
+          for _ in $(seq 1 20); do
+            code=$(curl -fsS -o /tmp/health.json -w '%{http_code}' -m 10 \
+              "https://${DOMAIN}/health" 2>/dev/null) && [[ "$code" == "200" ]] && break
+            sleep 5
+          done
+          [[ "${code:-}" == "200" ]] || { echo "::error::/health never returned 200"; exit 1; }
+          echo "::notice::https://${DOMAIN} is live (house demos: ${LIVE})"
+
+      - name: Tell Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STATUS: ${{ job.status }}
+          ACTOR: ${{ github.actor }}
+          SPACE_NAME: ${{ secrets.TRYIT_SIGNALWIRE_SPACE_NAME || 'not set' }}
+          PROJECT_ID: ${{ secrets.TRYIT_SIGNALWIRE_PROJECT_ID || 'not set' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo "::warning::SLACK_WEBHOOK_URL is unset, so this deploy went unannounced"
+            exit 0
+          fi
+          if [[ "$STATUS" == "success" ]]; then
+            colour=good; title="✅ ${APP} deployed"
+          else
+            colour=danger; title="❌ ${APP} deploy ${STATUS}"
+          fi
+          if [[ "${LIVE:-false}" == "true" ]]; then house="on"; space="$SPACE_NAME"; project="$PROJECT_ID"
+          else house="off (${CANONICAL_DOMAIN} not pointed here)"; space="none"; project="none"; fi
+          payload=$(jq -n \
+            --arg colour "$colour" --arg title "$title" \
+            --arg url "https://${DOMAIN:-${APP}.signalwire.io}" --arg house "$house" \
+            --arg actor "$ACTOR" --arg run "$RUN_URL" \
+            --arg space "$space" --arg project "$project" \
+            --arg msg "$(git log -1 --pretty=%s 2>/dev/null || echo '(unknown commit)')" '
+            {attachments: [{
+              color: $colour,
+              title: $title,
+              fields: [
+                {title: "House demos", value: $house, short: true},
+                {title: "By",      value: $actor,   short: true},
+                {title: "Space",   value: $space,   short: true},
+                {title: "Project", value: $project, short: true},
+                {title: "Commit",  value: $msg,     short: false},
+                {title: "URL",     value: $url,     short: false}
+              ],
+              footer: ("<" + $run + "|View run>")
+            }]}')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST \
+            -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL")
+          if [[ "$code" == "200" ]]; then
+            echo "told Slack: $title"
+          else
+            echo "::warning::Slack returned $code; the deploy itself was ${STATUS}"
+          fi

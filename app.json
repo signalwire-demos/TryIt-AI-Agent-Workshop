@@ -1,0 +1,20 @@
+{
+  "name": "tryit",
+  "description": "SignalWire AI agent demo portal and SDK Workshop.",
+  "formation": {
+    "web": { "quantity": 1 }
+  },
+  "healthchecks": {
+    "web": [
+      {
+        "type": "startup",
+        "name": "app answers /health",
+        "description": "A release that fails to boot never answers, so Dokku keeps the previous one.",
+        "path": "/health",
+        "attempts": 10,
+        "wait": 5,
+        "timeout": 10
+      }
+    ]
+  }
+}
