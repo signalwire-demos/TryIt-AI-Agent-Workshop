@@ -316,7 +316,7 @@ async def live_events_stream(request: Request):
     browser's session -- one attendee's call never leaks into another
     session's panel. Anti-buffering headers + heartbeat cadence match the
     sidecar SSE stream (routes/sidecar_api.py:sidecar_stream) since this
-    demo hits the same Replit/nginx-class proxy-buffering risk.
+    demo hits the same nginx-class proxy-buffering risk.
     """
     sid, _rec = sessions.current_session(request)
 

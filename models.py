@@ -44,8 +44,7 @@ class AppSecret(Base):
     Only ever holds secrets this app generates for itself (SWML basic auth,
     the post-prompt callback password, the admin password). A visitor's
     SignalWire token is NEVER written here — connected-space credentials stay
-    in process memory, which is what keeps them out of the Replit deploy
-    snapshot.
+    in process memory and never reach the database or disk.
 
     An explicit environment variable always wins; a row is only consulted
     when the corresponding env var is unset. Delete a row to rotate.
@@ -65,8 +64,8 @@ class WorkshopLine(Base):
 
     WHY the target URL is stored and never silently rewritten: the app is
     served on several domains, and `settings.app_url` is whatever the running
-    process happens to think it is — on a Replit preview boot that is an
-    ephemeral `*.worf.replit.dev` host. The normal handler path
+    process happens to think it is — behind a dev tunnel that is an
+    ephemeral `*.trycloudflare.com` host. The normal handler path
     (_ensure_handler_with_client) repoints a resource whenever the URL drifts,
     which for these lines would mean the last process to boot silently
     redirects four live phone numbers at its own hostname. So `app_url` here

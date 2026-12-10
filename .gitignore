@@ -8,9 +8,7 @@
 !.env.example
 .venv/
 # Any sibling virtualenv too (`.venv-sdk341/`, the 3.4.1 compatibility
-# spike, is 318 MB and informational only). The Replit publish pipeline
-# scans the filesystem regardless of git, so this is deploy weight as
-# well as commit weight.
+# spike, is 318 MB and informational only).
 .venv*/
 notes.txt
 notes.TXT
@@ -30,15 +28,10 @@ showcase.db
 .playwright-mcp/
 showcase.db.*
 
-# Replit-managed workspace dirs. NOTE: .gitignore does NOT exclude these from
-# the Replit deploy snapshot — the publish pipeline scans the whole filesystem.
-# Keep them free of real credentials, and prune stale build state before
-# publishing.
-.pythonlibs/
+# Local tool and package-manager state.
 .cache/
 .config/
 .local/
-.upm/
 build/
 *.egg-info/
 

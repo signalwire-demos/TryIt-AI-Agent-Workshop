@@ -31,8 +31,8 @@ Two things this is careful about, both of which have burned this app before:
      run this silently steals four live phone numbers. Use --repoint to say you
      mean it.
 
-  2. It refuses to bake an unstable host into a phone line. settings.app_url on
-     a Replit preview boot is an ephemeral *.worf.replit.dev origin that dies
+  2. It refuses to bake an unstable host into a phone line. settings.app_url
+     behind a dev tunnel is an ephemeral *.trycloudflare.com origin that dies
      with the process; four numbers pointed there are four dead numbers. Pass
      --app-url with the canonical public origin, or --force if you genuinely
      want an ephemeral one (useful only for a throwaway test).

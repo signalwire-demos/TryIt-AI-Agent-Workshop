@@ -43,7 +43,7 @@ HANDLER_PREFIX = "showcase-"
 #
 # Deliberately never populated at startup: nothing here should make a network
 # call before a visitor asks for a call. Process-local, like the rest of this
-# app's session state (see .replit on why it must stay single-process).
+# app's session state (see Procfile on why it must stay single-process).
 handler_registry: dict[str, dict] = {}
 
 
@@ -226,7 +226,7 @@ def _ensure_handler_with_client(client, name: str, target_url: str, prefer_video
     rewrites the URL whenever it differs from what the current process would
     produce, and the app is served on several origins. Anyone who opens the
     dev workspace and loads a page that mints a token would repoint every
-    live demo at their own *.worf.replit.dev preview, and a cloudflared
+    live demo at their own editor preview, and a cloudflared
     session would do the same with a tunnel that dies on exit. Nothing fails
     loudly: the Fabric address still resolves and the call still connects,
     then the platform fetches SWML from a host that is gone, and the caller
@@ -429,8 +429,8 @@ def discover_workshop_lines(creds: dict, slugs) -> dict:
     per environment. WORKSHOP_STEP_NUMBERS is one hand-typed JSON string (a
     missing quote in it silently empties the whole map), and the workshop_lines
     table lives in whichever database the process booted against — which on
-    this app is NOT shared between the Replit workspace and the deployment, so
-    rows provisioned from an editor are invisible to production. Both fail
+    this app is NOT shared between a development copy and the deployment, so
+    rows provisioned from a development copy are invisible to production. Both fail
     the same way: every card loses its number AND its browser-call button,
     with the space itself perfectly configured the whole time.
 

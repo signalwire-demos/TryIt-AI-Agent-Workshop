@@ -77,7 +77,7 @@ def test_exports_swaig_secret_for_every_agent(_db):
 
 def test_no_visitor_credentials_are_ever_stored(_db):
     """Connected-space tokens must stay in process memory — persisting them
-    would break Replit publishes (deploy scans the filesystem)."""
+    would put visitors' credentials in the database."""
     from models import AppSecret
     s = Settings()
     app_secrets.materialize(s)
@@ -138,7 +138,7 @@ def test_agents_receive_postprompt_url_with_nothing_configured(tmp_path, monkeyp
                 "SIGNALWIRE_SPACE_NAME", "SIGNALWIRE_SPACE"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr(app_secrets, "_SELF_EXPORTED", set())
-    monkeypatch.setenv("REPLIT_DOMAINS", "showcase.replit.app")
+    monkeypatch.setenv("APP_URL", "https://showcase.example.com")
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/e2e.db")
     monkeypatch.setenv("UTILITY_DB_PATH", f"{tmp_path}/v1.db")
     monkeypatch.setenv("UTILITY_STATE_DB_PATH", f"{tmp_path}/v2.db")
@@ -150,7 +150,7 @@ def test_agents_receive_postprompt_url_with_nothing_configured(tmp_path, monkeyp
     for slug, agent in server.app.state.workshop_agents.items():
         url = getattr(agent, "_post_prompt_url_override", None)
         assert url, f"workshop/{slug} has no post-prompt URL"
-        assert url.endswith("showcase.replit.app/webhooks/postprompt"), slug
+        assert url.endswith("showcase.example.com/webhooks/postprompt"), slug
     for key, agent in server.app.state.agents.items():
         if getattr(agent, "owns_post_prompt", False):
             # Riverside and the claims agent use their own on_summary for chat/voice

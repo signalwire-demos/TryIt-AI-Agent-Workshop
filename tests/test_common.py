@@ -20,11 +20,6 @@ def make_mixed(tmp_path, monkeypatch, name="fake", app_url=""):
     monkeypatch.setenv("APP_URL", app_url) if app_url else \
         monkeypatch.delenv("APP_URL", raising=False)
     monkeypatch.delenv("SWML_PROXY_URL_BASE", raising=False)
-    # Settings.app_url also derives from the Replit environment, which is
-    # populated when the suite runs inside a repl. Clearing these keeps
-    # "no app_url configured" actually meaning that.
-    monkeypatch.delenv("REPLIT_DOMAINS", raising=False)
-    monkeypatch.delenv("REPLIT_DEV_DOMAIN", raising=False)
     dbmod.init_db(f"sqlite:///{tmp_path}/c.db")
 
     class Mixed(ShowcaseAgentMixin, FakeAgent):

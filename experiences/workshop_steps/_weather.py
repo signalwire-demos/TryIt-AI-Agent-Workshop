@@ -7,7 +7,7 @@ behavior is deterministic and debuggable.
 
 Open-Meteo (vs wttr.in): it is built for programmatic access — no API key, no
 User-Agent quirks, and generous rate limits — so it stays reliable from a shared
-Replit datacenter IP under concurrent workshop load. Lookup is two calls:
+datacenter IP under concurrent workshop load. Lookup is two calls:
 geocode the city name to lat/lon, then fetch the current conditions.
 
 Live Wire emission is NOT done here: WorkshopStampMixin.on_function_call

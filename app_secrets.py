@@ -19,7 +19,7 @@ Each of these three secrets fails quietly when it is missing:
 
 Precedence is env var > stored row > freshly generated row. An explicitly set
 environment variable therefore always wins, which keeps deployments that
-already manage these in Replit Secrets working unchanged, and keeps the test
+already set these as deployment secrets working unchanged, and keeps the test
 suite hermetic (conftest sets them explicitly).
 
 Rotation: delete the row (and unset the env var) and restart. For SWML auth,
@@ -65,7 +65,7 @@ def _operator_env(env_var: str) -> str:
 
 def _get_or_create(name: str, nbytes: int) -> tuple[str, bool]:
     """Return (value, created). Concurrent boots are not a concern — this app
-    is single-process by design (see .replit) — but the unique primary key
+    is single-process by design (see Procfile) — but the unique primary key
     makes a double-insert fail loudly rather than silently fork the secret."""
     from models import AppSecret
     session = dbmod.SessionLocal()

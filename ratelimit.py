@@ -67,7 +67,7 @@ def limiters(request: Request) -> dict:
 
 
 def client_ip(request: Request) -> str:
-    """Best client identity available behind the Replit/host proxy."""
+    """Best client identity available behind the host's reverse proxy."""
     fwd = request.headers.get("x-forwarded-for", "")
     if fwd:
         return fwd.split(",")[0].strip()

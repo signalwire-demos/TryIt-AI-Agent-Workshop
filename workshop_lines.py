@@ -174,7 +174,7 @@ def effective_numbers(settings) -> dict:
     others are per-environment and have silently emptied the step cards in
     production: the env var is one hand-typed JSON string, and these rows live
     in whichever database the process booted against — which is not the same
-    database in the Replit editor and the deployment. The space is the same
+    database on a developer machine and in production. The space is the same
     from everywhere, so a correctly provisioned workshop now renders its
     numbers even when neither of the other two made it to prod.
     """
