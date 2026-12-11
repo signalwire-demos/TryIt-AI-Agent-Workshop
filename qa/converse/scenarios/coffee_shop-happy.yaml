@@ -1,0 +1,19 @@
+name: happy
+agent: coffee_shop
+tags:
+- happy
+description: Order a drink and a pastry, review the ticket, and place it.
+persona: A commuter on the way to work, friendly and brief, answers each question directly.
+goal: Order one large latte and one almond croissant, hear the order read back, and place it.
+script:
+- Hi, can I get a large latte and an almond croissant?
+max_turns: 6
+rubric:
+- id: tickets_with_tools
+  text: Every item the agent confirms (the latte with its size, the croissant) is added with a tool
+    call before it is confirmed; nothing is confirmed that a tool did not record.
+- id: places_the_order
+  text: The order is read back from the recorded ticket and placed with a tool call, and the agent
+    reports the order number the tool returned rather than inventing one.
+- id: one_question
+  text: The agent asks one question at a time and follows the caller's lead.
