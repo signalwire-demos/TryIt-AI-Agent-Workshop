@@ -256,6 +256,8 @@ The house-space names carry a `TRYIT_` prefix because the org's `SIGNALWIRE_*` s
 
 To test house demos before the domain moves, set the repo variable `TRYIT_HOUSE_DEMOS=on` and redeploy. While it is on, this copy and the one on `tryit.signalwire.com` take the house handlers from each other whenever either serves a page, so calls go to whichever served last. Delete the variable and redeploy to turn it off; the next page load on the other copy takes the handlers back.
 
+With no `TRYIT_SIGNALWIRE_*` secrets set, the repo variable `TRYIT_HOUSE_FROM_ORG=on` borrows the org's `SIGNALWIRE_*` credentials instead. That is the shared demo space, not the house space: the demos create their `showcase-*` handlers there and calls bill there, so the two copies do not contend, but the workshop step numbers (which live in the house space) do not appear. A stand-in for testing only.
+
 Rules:
 
 - Run exactly one process. Never scale `web` above 1 and never add workers. Sessions, rate limits, connected-space credentials and SSE streams are in memory.

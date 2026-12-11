@@ -136,7 +136,13 @@ jobs:
       - name: Set config
         env:
           # House space. Separate names on purpose: the org's SIGNALWIRE_*
-          # secrets are a different space and must never fill in for these.
+          # secrets are a different space (the shared demo space), so they
+          # fill in only when the repo variable TRYIT_HOUSE_FROM_ORG=on asks
+          # for it -- a testing stand-in, never a silent fallback.
+          FROM_ORG: ${{ vars.TRYIT_HOUSE_FROM_ORG }}
+          ORG_SPACE: ${{ secrets.SIGNALWIRE_SPACE_NAME || vars.SIGNALWIRE_SPACE_NAME }}
+          ORG_PROJECT: ${{ secrets.SIGNALWIRE_PROJECT_ID || vars.SIGNALWIRE_PROJECT_ID }}
+          ORG_TOKEN: ${{ secrets.SIGNALWIRE_TOKEN }}
           HOUSE_SPACE: ${{ secrets.TRYIT_SIGNALWIRE_SPACE_NAME }}
           HOUSE_PROJECT: ${{ secrets.TRYIT_SIGNALWIRE_PROJECT_ID }}
           HOUSE_TOKEN: ${{ secrets.TRYIT_SIGNALWIRE_TOKEN }}
@@ -163,9 +169,17 @@ jobs:
           unset_keys=(SIGNALWIRE_SIGNING_KEY SWML_PROXY_URL_BASE)
 
           if [[ "$HOUSE" == "true" ]]; then
+            source="tryit"
+            if [[ -z "$HOUSE_SPACE$HOUSE_PROJECT$HOUSE_TOKEN" && "$FROM_ORG" == "on" ]]; then
+              # All three from the org, never a mix of two spaces.
+              HOUSE_SPACE="$ORG_SPACE"; HOUSE_PROJECT="$ORG_PROJECT"; HOUSE_TOKEN="$ORG_TOKEN"
+              source="org"
+              echo "::warning::TRYIT_HOUSE_FROM_ORG=on: house demos use the org's shared demo space, not the tryit house space"
+            fi
             for k in HOUSE_SPACE HOUSE_PROJECT HOUSE_TOKEN; do
-              [[ -n "${!k}" ]] || { echo "::error::house demos are on but TRYIT_SIGNALWIRE_* secrets are missing"; exit 1; }
+              [[ -n "${!k}" ]] || { echo "::error::house demos are on but the house credentials are incomplete (TRYIT_SIGNALWIRE_*, or set TRYIT_HOUSE_FROM_ORG=on to borrow the org's)"; exit 1; }
             done
+            echo "HOUSE_SOURCE=${source}" >> "$GITHUB_ENV"
             args+=("SIGNALWIRE_SPACE_NAME=${HOUSE_SPACE}"
                    "SIGNALWIRE_PROJECT_ID=${HOUSE_PROJECT}"
                    "SIGNALWIRE_TOKEN=${HOUSE_TOKEN}")
@@ -239,6 +253,8 @@ jobs:
           ACTOR: ${{ github.actor }}
           SPACE_NAME: ${{ secrets.TRYIT_SIGNALWIRE_SPACE_NAME || 'not set' }}
           PROJECT_ID: ${{ secrets.TRYIT_SIGNALWIRE_PROJECT_ID || 'not set' }}
+          ORG_SPACE: ${{ secrets.SIGNALWIRE_SPACE_NAME || vars.SIGNALWIRE_SPACE_NAME || 'not set' }}
+          ORG_PROJECT: ${{ secrets.SIGNALWIRE_PROJECT_ID || vars.SIGNALWIRE_PROJECT_ID || 'not set' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
@@ -253,6 +269,9 @@ jobs:
           if [[ "${HOUSE:-false}" == "true" ]]; then
             house="on"; space="$SPACE_NAME"; project="$PROJECT_ID"
             [[ "${LIVE:-false}" == "true" ]] || house="on (test: before the domain move)"
+            if [[ "${HOUSE_SOURCE:-}" == "org" ]]; then
+              house="$house, org demo space"; space="$ORG_SPACE"; project="$ORG_PROJECT"
+            fi
           else
             house="off"; space="none"; project="none"
           fi
