@@ -27,6 +27,7 @@ const CONNECT = {
   bobbys: '#connect-btn',
   cabby: '#call-btn',
   cinebot: '#connectBtn',
+  chess: '#connectBtn',
   coffee_shop: '#connectBtn',
   ginos: '#connectBtn',
   guacamole: '#connectBtn',
@@ -195,6 +196,24 @@ test('blackjack: the picked dealer voice rides the dial and the agent speaks it'
     app: 'blackjack', agentPath: '/agents/blackjack',
     connect: (p) => p.locator('#video-placeholder').click(),
   });
+});
+
+test('chess: the picked Sigmond voice rides the dial and the agent speaks it', async ({ page, request }) => {
+  await voiceRoundTrip(page, request, {
+    app: 'chess', agentPath: '/agents/chess',
+    connect: (p) => p.locator('#connectBtn').click(),
+  });
+});
+
+test('chess: the dial names this visitor\'s own game', async ({ page }) => {
+  const errors = await openApp(page, 'chess');
+  await page.locator('#connectBtn').click();
+  await expect.poll(() => dialsOf(page).then((d) => d.length)).toBe(1);
+  const [d] = await dialsOf(page);
+  expect(d.userVariables.game_id).toMatch(/^[0-9a-f]{32}$/);
+  expect(d.video).toBe(false);
+  expect(d.receiveVideo).toBe(true);
+  expect(errors).toEqual([]);
 });
 
 test('blackjack: clicking the dealer placeholder starts a call', async ({ page }) => {

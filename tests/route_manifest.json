@@ -5,6 +5,7 @@
   "blackjack",
   "bobbys",
   "cabby",
+  "chess",
   "cinebot",
   "coffee_shop",
   "complete",
@@ -300,6 +301,58 @@
    "POST"
   ],
   "/agents/cabby/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/ai_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/ai_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/chess/swaig/": [
    "GET",
    "POST"
   ],
@@ -1580,6 +1633,33 @@
    "GET"
   ],
   "/api/experiences/cabby/api/phone": [
+   "GET"
+  ],
+  "/api/experiences/chess/analysis": [
+   "GET"
+  ],
+  "/api/experiences/chess/gif/{gif_id}": [
+   "GET"
+  ],
+  "/api/experiences/chess/leaderboard": [
+   "GET"
+  ],
+  "/api/experiences/chess/move": [
+   "POST"
+  ],
+  "/api/experiences/chess/new": [
+   "POST"
+  ],
+  "/api/experiences/chess/rename": [
+   "POST"
+  ],
+  "/api/experiences/chess/resign": [
+   "POST"
+  ],
+  "/api/experiences/chess/state": [
+   "GET"
+  ],
+  "/api/experiences/chess/stats": [
    "GET"
   ],
   "/api/experiences/coffee_shop/state": [

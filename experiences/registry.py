@@ -76,6 +76,11 @@ def _blackjack_factory():
     return BlackjackDealer()
 
 
+def _chess_factory():
+    from experiences.chess.agent import ChessAgent
+    return ChessAgent()
+
+
 def _utility_factory():
     from experiences.utility.agent import VoltElectricAgent
     return VoltElectricAgent()
@@ -723,6 +728,58 @@ def hit(args, raw_data):
         "external_url": None,
         "say_this": "hit me",
         "code_answers": "hit() → card dealt by code",
+    },
+    {
+        "key": "chess",
+        "title": "Chess",
+        "tagline": "Play chess against Sigmond on video. Say your move or "
+                   "click the board; the engine answers on both.",
+        "route": "/agents/chess",
+        "template": None,
+        "source_repo": "https://github.com/signalwire-demos/chess",
+        "video": True,
+        "voice": "elevenlabs.adam",
+        "loc": _loc("chess/agent.py", "chess/game.py", "chess/engine.py",
+                    "chess/state.py", "chess/leaderboard.py", "chess/gifs.py",
+                    "chess/chessgif.py", "chess/nudge.py"),
+        "tool_count": 9,
+        "agent_factory": _chess_factory,
+        "snippet": '''def resolve_spoken(board, text):
+    """Match spoken English against the board's own legal moves."""
+    ...
+    cands = []
+    for mv in board.legal_moves:
+        if dest is not None and mv.to_square != dest:
+            continue
+        if mover is not None and board.piece_at(mv.from_square).piece_type != mover:
+            continue
+        if cap and not board.is_capture(mv):
+            continue
+        cands.append(mv)
+    if len(cands) == 1:
+        return cands[0], []
+    return None, cands   # two fits: ask the player, never guess''',
+        "positioning": "The board lives in code. The model hears the move; "
+                       "the rules decide if it happened.",
+        "features": [
+            {"label": "Voice and clicks, one game",
+             "body": "Say \"knight takes f6\" or click the piece across. Both land on the "
+                     "same server-side board, and Sigmond narrates either one."},
+            {"label": "Spoken moves checked against legal ones",
+             "body": "Your words are matched to the moves the position allows. "
+                     "If they fit two, Sigmond asks which instead of picking."},
+            {"label": "A real engine plays back",
+             "body": "Stockfish chooses Sigmond's reply at the level you set, "
+                     "and the result goes on a shared leaderboard."},
+        ],
+        "channel": "video",
+        "group": "Video avatars",
+        "live": True,
+        "hosted_ui": True,
+        "thumb": "♞",
+        "external_url": _ext("chess", "https://chess.signalwire.io"),
+        "say_this": "pawn to e4",
+        "code_answers": "make_move() → legal move, engine replies",
     },
     {
         "key": "santa",

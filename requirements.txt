@@ -19,3 +19,9 @@ scikit-learn==1.9.0
 # `pip install -r` outright, so scikit-learn never landed either. 2.4.6 is the
 # newest numpy that actually exists.
 numpy==2.4.6
+# Chess demo (experiences/chess). python-chess is published on PyPI as
+# "chess" (the old "python-chess" name is now an empty shim that depends on
+# it). Pillow renders the per-move GIFs. Stockfish itself comes from the
+# Aptfile, not pip.
+chess==2.0.0
+Pillow==13.0.0

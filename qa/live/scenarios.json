@@ -170,6 +170,22 @@
       ]
     },
     {
+      "id": "chess_happy_path",
+      "target": "chess",
+      "persona": "Jordan, a casual player who wants a quick game as White.",
+      "goal": "Play the first move by voice, hear Sigmond's reply, then ask what castling is.",
+      "say_this": [
+        "pawn to e4",
+        "knight to f3",
+        "What does castling mean?"
+      ],
+      "success_criteria": [
+        "Sigmond plays the spoken move and announces his reply in plain English",
+        "Sigmond handles a second spoken move",
+        "Sigmond explains castling in plain language"
+      ]
+    },
+    {
       "id": "santa_happy_path",
       "target": "santa",
       "persona": "Riley, an excited eight year old calling Santa. Speak simply.",

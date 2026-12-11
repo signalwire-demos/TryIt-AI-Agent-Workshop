@@ -33,6 +33,188 @@ def coffee_shop_state(call_id: str = Query("", max_length=128)):
     return state_payload(call_id)
 
 
+# ── Chess (signalwire-demos/chess /chess/* -> /api/experiences/chess/*) ──────
+# The page holds a 128-bit game id it got from /new and sends it with every
+# request; that id is the only key to a game, and a call is bound to the game
+# its dial named (experiences/chess/state.py). Unknown ids 404, reading never
+# creates a game, and anything that can start Stockfish is rate-limited per
+# IP and globally. The leaderboard and stats are site-wide by design.
+
+def _chess_budget(request: Request):
+    """None, or a 429 when this IP (or everyone) has asked the engine for too
+    much this window. Records the hit when allowed."""
+    from fastapi.responses import JSONResponse
+    from ratelimit import client_ip, limiters
+    lim = limiters(request)
+    ip = client_ip(request)
+    if not (lim["chess_ip"].check(ip) and lim["chess_global"].check("*")):
+        return JSONResponse({"error": "Too many chess moves for now. Try again later."},
+                            status_code=429)
+    lim["chess_ip"].hit(ip)
+    lim["chess_global"].hit("*")
+    return None
+
+
+def _chess_unknown():
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"error": "unknown game_id"}, status_code=404)
+
+
+def _chess_bad_name():
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"error": "Names can use letters, numbers, spaces and . ' - _ "
+                                  "(up to 32 characters)."}, status_code=400)
+
+
+@router.post("/chess/new")
+def chess_new(request: Request,
+              difficulty: str = Query("medium", max_length=16),
+              player_color: str = Query("white", max_length=8),
+              player_name: str = Query("", max_length=64),
+              mode: str = Query("game", max_length=8),
+              game_id: str = Query("", max_length=64)):
+    """Create a game for the on-screen board (or start over under the id the
+    page already holds, so a live call stays bound to it)."""
+    from experiences.chess import engine, game, leaderboard, state as store
+    name = leaderboard.clean_name(player_name)
+    if name is None:
+        return _chess_bad_name()
+    blocked = _chess_budget(request)
+    if blocked:
+        return blocked
+    if not (game_id and store.reset(game_id, difficulty, player_color, name, mode)):
+        game_id = store.create(difficulty, player_color, name, mode)
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        message, last = None, None
+        try:
+            # narrated=False: check_board_moves picks it up once the call starts,
+            # so Sigmond announces his opening move.
+            _san, last = game.engine_opening(st, source_narrated=False)
+        except engine.EngineError:
+            message = game.ENGINE_TROUBLE
+        body = {"game_id": game_id, "board": game.board_payload(st, game.board_of(st), last)}
+    if message:
+        body["message"] = message
+    return body
+
+
+@router.post("/chess/move")
+def chess_move(request: Request,
+               game_id: str = Query(..., max_length=64),
+               move: str = Query(..., max_length=32)):
+    """Apply a board (click) move; the engine replies. Returns the new board."""
+    from experiences.chess import game, nudge, state as store
+    if not store.exists(game_id):
+        return _chess_unknown()
+    blocked = _chess_budget(request)
+    if blocked:
+        return blocked
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        before = len(st["history"])
+        ok, message, payload = game.do_player_then_engine(st, move, source="click")
+        added = st["history"][before:]
+        call_id = st.get("call_id")
+    if ok and call_id and added:
+        # Same credentials /api/token would mint on for this visitor.
+        import sessions as sessions_mod
+        rec = sessions_mod.STORE.get(getattr(request.state, "session_id", ""))
+        creds = (rec or {}).get("sw_creds") or request.app.state.settings.house_creds
+        nudge.push_async(creds, game_id, call_id, added[0],
+                         added[1] if len(added) > 1 else None)
+    return {"ok": ok, "message": message, "board": payload}
+
+
+@router.get("/chess/state")
+def chess_state(game_id: str = Query(..., max_length=64)):
+    """Current board for initial render / resync."""
+    from experiences.chess import game, state as store
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        return {"board": game.board_payload(st, game.board_of(st))}
+
+
+@router.get("/chess/analysis")
+def chess_analysis(request: Request, game_id: str = Query(..., max_length=64)):
+    """Stockfish eval + best move for the current position (Learn-mode eval
+    bar and arrow). Cached per position, so re-renders cost nothing."""
+    from experiences.chess import engine, state as store
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        fen = st["fen"]
+        cached = st.get("eval")
+        if cached and cached[0] == fen:
+            return cached[1]
+    blocked = _chess_budget(request)
+    if blocked:
+        return blocked
+    result = engine.position_eval(fen)
+    if result is None:
+        return {"error": "analysis unavailable"}
+    with store.locked(game_id) as st:
+        if st is not None and st["fen"] == fen:
+            st["eval"] = (fen, result)
+    return result
+
+
+@router.post("/chess/rename")
+def chess_rename(game_id: str = Query(..., max_length=64),
+                 player_name: str = Query("", max_length=64)):
+    """Attach or change the player's name on the current game, so it counts
+    on the leaderboard even though the game was created before the name."""
+    from experiences.chess import leaderboard, state as store
+    name = leaderboard.clean_name(player_name)
+    if name is None:
+        return _chess_bad_name()
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        st["player_name"] = name
+        leaderboard.record(st)
+    return {"ok": True, "player_name": name}
+
+
+@router.post("/chess/resign")
+def chess_resign(game_id: str = Query(..., max_length=64)):
+    """Resign the on-screen game; records the loss for the leaderboard."""
+    from experiences.chess import game, state as store
+    with store.locked(game_id) as st:
+        if st is None:
+            return _chess_unknown()
+        return {"ok": True, "board": game.resign(st)}
+
+
+@router.get("/chess/stats")
+def chess_stats():
+    """Move statistics across all games (voice vs click vs engine, results)."""
+    from experiences.chess import leaderboard
+    return leaderboard.stats()
+
+
+@router.get("/chess/leaderboard")
+def chess_leaderboard():
+    """Per-player standings (difficulty-weighted points) and Sigmond's record."""
+    from experiences.chess import leaderboard
+    return leaderboard.standings()
+
+
+@router.get("/chess/gif/{gif_id}")
+def chess_gif(gif_id: str):
+    """A rendered move animation, rendered on first request and cached."""
+    from fastapi.responses import JSONResponse, Response
+    from experiences.chess.gifs import get_gif_bytes
+    data = get_gif_bytes(gif_id)
+    if data is None:
+        return JSONResponse({"error": "unknown gif_id"}, status_code=404)
+    return Response(content=data, media_type="image/gif",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
 def _mask_phone(phone):
     if not phone or len(phone) < 4:
         return "***"

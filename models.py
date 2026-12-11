@@ -113,3 +113,28 @@ class GuideQuestion(Base):
     session_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     agent: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ChessGame(Base):
+    """One game of the Chess demo, for its leaderboard and move stats.
+
+    Upstream (signalwire-demos/chess) kept this in a SQLite file under /tmp,
+    which every deploy wiped. A row is written once the game has a move (or a
+    result) and updated as it goes; the live board itself stays in memory
+    (experiences/chess/state.py). `id` is a random per-game record id, never
+    the game id the page holds, so a row cannot be used to reach a live game.
+    `player_name` is validated before it is stored (leaderboard.clean_name)
+    and is "" for a guest; guests still count toward Sigmond's record.
+    """
+    __tablename__ = "chess_games"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    player_name: Mapped[str] = mapped_column(String(32), default="", index=True)
+    difficulty: Mapped[str] = mapped_column(String(16))
+    player_color: Mapped[str] = mapped_column(String(8))
+    result: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    plies: Mapped[int] = mapped_column(Integer, default=0)
+    voice_moves: Mapped[int] = mapped_column(Integer, default=0)
+    click_moves: Mapped[int] = mapped_column(Integer, default=0)
+    engine_moves: Mapped[int] = mapped_column(Integer, default=0)
