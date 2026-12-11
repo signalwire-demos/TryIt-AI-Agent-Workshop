@@ -6,7 +6,6 @@
   "use strict";
 
   const STORE = "hp-claim";
-  const SAT_KEYS = ["ci-SAT", "pt-SAT", "as-SAT"];
   const MAX_CALL_MS = 310 * 1000;   // the agent hard-stops at 300s; the page hangs up shortly after
   const $ = (id) => document.getElementById(id);
   const thread = $("thread"), input = $("input"), composer = $("composer"), talkBtn = $("talk");
@@ -19,6 +18,7 @@
   let lastClaim = null;
   let doneBefore = new Set();
   let rtc = null, client = null, live = false;
+  let subs = [];             // every SDK subscription for the current call, dropped in teardown()
   let ticker = null, poller = null, hangTimer = null, finishing = null;
 
   // ── storage ──
@@ -267,12 +267,14 @@
       const tok = await post(gw("call-token"), {});
       if (tok.status !== 200 || !tok.data.token) throw new Error(tok.status === 429 ? "Call limit reached for now. Try again later." : "Couldn't start the call.");
       const SW = window.SignalWire;
-      if (!SW || !SW.SignalWire) throw new Error("The calling library didn't load.");
-      SAT_KEYS.forEach((k) => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } });
-      client = await SW.SignalWire({ token: tok.data.token, logLevel: "warn" });
-      rtc = await client.dial({
-        to: tok.data.address,
-        rootElement: $("media"),   // the SDK plays Riley's audio from here
+      if (!SW || !SW.SignalWire || !SW.StaticCredentialProvider) throw new Error("The calling library didn't load.");
+      // @signalwire/js v4 (rc line). Constructed at click time through
+      // window.SignalWire.SignalWire, which /apps/_bridge.js has subclassed: it
+      // clears the stale same-origin session cache and relays user_event frames.
+      client = new SW.SignalWire(new SW.StaticCredentialProvider({ token: tok.data.token }));
+      await connected(client);
+      // Address first, options second.
+      rtc = await client.dial(tok.data.address, {
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
@@ -281,19 +283,54 @@
           autoGainControl: false,
         },
         video: false,
+        receiveAudio: true,
+        receiveVideo: false,
         userVariables: { handoff_nonce: state.call.nonce, chat_handle: state.handle,
           metadata: { page: { url: location.href, title: document.title } }, capabilities: { chat_handoff: false } },
       });
-      rtc.on("room.joined", goLive);
-      rtc.on("room.left", () => finishCall());
-      rtc.on("destroy", () => finishCall());
-      await rtc.start();
+      playRemote(rtc);
+      subs.push(rtc.status$.subscribe({
+        next: (st) => {
+          if (st === "connected") { if (!live) goLive(); }
+          else if (st === "disconnected" || st === "failed" || st === "destroyed") finishCall();
+        },
+        complete: () => finishCall(),
+        error: () => finishCall(),
+      }));
       hangTimer = setTimeout(() => finishCall(), MAX_CALL_MS);
       poller = setInterval(refreshClaim, 1500);
     } catch (err) {
       note(err && err.message ? err.message : "The call didn't connect.", true);
       if (state.call) await finishCall(); else hideCall();
     } finally { busy = false; }
+  }
+  // isConnected$ replays its current value on subscribe; resolve on the first
+  // true, and time out rather than hang if the socket never comes up.
+  function connected(c) {
+    return new Promise((resolve, reject) => {
+      let done = false, sub = null;
+      const finish = (fn, v) => {
+        if (done) return; done = true; clearTimeout(timer);
+        setTimeout(() => { try { sub && sub.unsubscribe(); } catch { /* ignore */ } }, 0);
+        fn(v);
+      };
+      const timer = setTimeout(() => finish(reject, new Error("Couldn't reach the calling service.")), 15000);
+      sub = c.isConnected$.subscribe({
+        next: (ok) => { if (ok) finish(resolve); },
+        error: (e) => finish(reject, e),
+      });
+    });
+  }
+  // v4 has no rootElement option, so play Riley's audio from the remote stream ourselves.
+  function playRemote(call) {
+    const el = document.createElement("audio");
+    el.autoplay = true;
+    $("media").appendChild(el);
+    subs.push(call.remoteStream$.subscribe((stream) => {
+      if (!stream || el.srcObject === stream) return;
+      el.srcObject = stream;
+      el.play().catch(() => { /* the click that started the call allows playback */ });
+    }));
   }
   function goLive() {
     live = true;
@@ -317,8 +354,10 @@
   }
   function teardown() {
     clearTimeout(hangTimer); clearInterval(ticker); clearInterval(poller);
-    const r = rtc, c = client;
-    rtc = client = null;
+    const r = rtc, c = client, s = subs;
+    rtc = client = null; subs = [];
+    // Unsubscribe first, so the hangup's own "disconnected" does not re-enter finishCall().
+    s.forEach((x) => { try { x.unsubscribe(); } catch { /* ignore */ } });
     try { r && r.hangup(); } catch { /* ignore */ }
     try { c && c.disconnect(); } catch { /* ignore */ }
     $("media").innerHTML = "";

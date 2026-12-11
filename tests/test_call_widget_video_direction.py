@@ -94,7 +94,7 @@ _HARNESS = """
 const state = { sdkSink: {}, opts: { sessionId: 'test-session' } };
 const opts = OPTIONS;
 
-// Verbatim from @signalwire/js@4.0.0-rc.2.
+// Verbatim from @signalwire/js@4.0.0-rc.2 (unchanged in rc.5).
 const getDirection = (send, recv) => {
   if (send && recv) return "sendrecv";
   else if (send && !recv) return "sendonly";
@@ -163,7 +163,10 @@ def test_pinned_sdk_really_lacks_negotiate_video():
     """
     pin = re.search(r'@signalwire/js@([\w.\-]+)', _SRC)
     assert pin, "call-widget.js no longer pins @signalwire/js"
-    assert pin.group(1) == "4.0.0-rc.2", (
+    # Re-verified 2026-12-11 on the move to rc.5: receiveVideo still defaults
+    # to false, negotiateVideo is still absent, and the SDP direction logic
+    # is byte-identical to rc.2's.
+    assert pin.group(1) == "4.0.0-rc.5", (
         f"SDK pin moved to {pin.group(1)}: re-verify whether receiveVideo is "
         "still the option that controls video direction before trusting this "
         "file's reasoning")

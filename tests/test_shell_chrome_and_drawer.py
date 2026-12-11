@@ -184,9 +184,11 @@ def test_bridge_clears_the_stale_token_scoped_session(bridge):
 def test_the_clear_happens_before_the_client_is_constructed(bridge):
     """After construction is too late -- the SDK resumes the cached session
     during construction."""
-    patched = bridge[bridge.index("const patched ="):]
-    patched = patched[:patched.index("patched.__sw_bridged")]
-    assert patched.index("clearStaleSession()") < patched.index("orig.apply")
+    # @signalwire/js v4: the bridge subclasses the SDK class, so "before
+    # construction" means before super() in the subclass constructor.
+    ctor = bridge[bridge.index("constructor()"):]
+    ctor = ctor[:ctor.index("Bridged.__sw_bridged")]
+    assert ctor.index("clearStaleSession()") < ctor.index("super(")
 
 
 def test_the_clear_also_sweeps_namespaced_sdk_keys(bridge):

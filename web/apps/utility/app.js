@@ -46,8 +46,65 @@ function setCallButtons(connecting, connected) {
   document.getElementById('hangup-btn').style.display = connected ? 'inline-flex' : 'none';
 }
 
-async function startCall() {
+// ── v4 helpers (pattern from upstream ginospizza web/app.js, rc.5) ──
+
+let callSubscriptions = [];
+let lastRemoteSig = '';
+
+function trackSub(sub) {
+  if (sub) callSubscriptions.push(sub);
+  return sub;
+}
+
+// isConnected$ replays its current value; it never errors on bad credentials,
+// so the wait needs its own timeout.
+function waitForConnected(client, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let sub = null;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      if (sub) { try { sub.unsubscribe(); } catch (e) { /* ignore */ } }
+      reject(new Error('Timed out waiting for SignalWire connection'));
+    }, timeoutMs);
+    sub = client.isConnected$.subscribe(connected => {
+      if (connected && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        setTimeout(() => { if (sub) { try { sub.unsubscribe(); } catch (e) { /* ignore */ } } }, 0);
+        resolve();
+      }
+    });
+  });
+}
+
+// rc builds do not render media for you: play the remote stream through our own
+// <audio>. Re-attach when the track set changes (the SDK re-emits the same
+// MediaStream object as tracks arrive).
+function attachRemoteAudio(stream) {
+  if (!stream) return;
+  const el = document.getElementById('call-audio');
+  if (!el) return;
+  const sig = stream.getTracks().map(t => t.kind + ':' + t.id).sort().join(',');
+  if (sig === lastRemoteSig) return;
+  lastRemoteSig = sig;
+  el.srcObject = stream;
+  el.play().catch(e => console.log('Remote audio play blocked:', e.message));
+}
+
+function onCallConnected() {
   if (callConnected) return;
+  callConnected = true;
+  setCallStatus('connected', 'Connected');
+  setCallButtons(false, true);
+  callAutoHangupTimer = setTimeout(() => {
+    endCall();
+  }, CALL_AUTO_HANGUP_MS);
+}
+
+async function startCall() {
+  if (callConnected || callClient) return;
 
   setCallStatus('connecting', 'Getting token...');
   setCallButtons(true, false);
@@ -55,25 +112,31 @@ async function startCall() {
   try {
     const tokenResp = await fetch('/api/token/utility');
     const tokenData = await tokenResp.json();
-    if (tokenData.error) throw new Error(tokenData.error);
+    if (!tokenResp.ok || tokenData.error) throw new Error(tokenData.error || `HTTP ${tokenResp.status}`);
+    if (!tokenData.token || !tokenData.address) throw new Error('Token response missing token/address');
 
     setCallStatus('connecting', 'Connecting...');
 
-    callClient = await window.SignalWire.SignalWire({
-      token: tokenData.token,
-      logLevel: 'debug'
-    });
+    // Read at click time: /apps/_bridge.js has swapped in its subclass by now.
+    const SW = window.SignalWire;
+    if (!SW || typeof SW.SignalWire !== 'function') throw new Error('SignalWire v4 SDK not loaded');
+    callClient = new SW.SignalWire(new SW.StaticCredentialProvider({ token: tokenData.token }));
+    if (callClient.errors$) {
+      trackSub(callClient.errors$.subscribe(e => { if (e) console.error('SDK error:', e.code, e.message); }));
+    }
 
-    callSession = await callClient.dial({
-      to: tokenData.address,
-      rootElement: document.getElementById('call-audio'),
+    await waitForConnected(callClient, 15000);
+
+    // Address first, options second. Audio-only.
+    callSession = await callClient.dial(tokenData.address, {
       audio: {
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: false
       },
       video: false,
-      negotiateVideo: false,
+      receiveAudio: true,
+      receiveVideo: false,
       userVariables: {
         userName: 'Web Client',
         interface: 'web-ui',
@@ -81,25 +144,24 @@ async function startCall() {
       }
     });
 
-    callSession.on('room.joined', () => {
-      callConnected = true;
-      setCallStatus('connected', 'Connected');
-      setCallButtons(false, true);
-      callAutoHangupTimer = setTimeout(() => {
-        endCall();
-      }, CALL_AUTO_HANGUP_MS);
-    });
+    // A call that wedges before 'connected' can still be hung up.
+    document.getElementById('hangup-btn').style.display = 'inline-flex';
 
-    callSession.on('room.left', () => handleCallEnded());
-    callSession.on('destroy', () => handleCallEnded());
-    callSession.on('disconnected', () => handleCallEnded());
-
-    await callSession.start();
+    trackSub(callSession.remoteStream$.subscribe(attachRemoteAudio));
+    trackSub(callSession.status$.subscribe({
+      next: (status) => {
+        if (status === 'connected') {
+          onCallConnected();
+        } else if (status === 'disconnected' || status === 'failed' || status === 'destroyed') {
+          handleCallEnded();
+        }
+      },
+      complete: () => handleCallEnded()
+    }));
   } catch (error) {
     console.error('Call connection error:', error);
-    setCallStatus('error', 'Connection failed');
-    setCallButtons(false, false);
     handleCallEnded();
+    setCallStatus('error', 'Connection failed');
   }
 }
 
@@ -119,6 +181,15 @@ function handleCallEnded() {
     clearTimeout(callAutoHangupTimer);
     callAutoHangupTimer = null;
   }
+  callSubscriptions.forEach(s => { try { s.unsubscribe(); } catch (e) { /* ignore */ } });
+  callSubscriptions = [];
+  if (callClient) {
+    try { callClient.disconnect(); } catch (e) { /* ignore */ }
+  }
+  const audio = document.getElementById('call-audio');
+  if (audio) audio.srcObject = null;
+  lastRemoteSig = '';
+
   const wasConnected = callConnected;
   callConnected = false;
   callSession = null;

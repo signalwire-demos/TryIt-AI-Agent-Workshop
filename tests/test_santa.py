@@ -311,6 +311,9 @@ def test_start_button_goes_through_the_age_gate():
 
 
 def test_santa_never_requests_the_camera():
+    # @signalwire/js rc: video:false sends nothing; receiveVideo:true still
+    # brings in the avatar (the old client spelled that negotiateVideo).
     js = (WEB / "apps" / "santa" / "app.js").read_text()
     assert "video: true" not in js
-    assert "video: false" in js and "negotiateVideo: true" in js
+    assert "video: false" in js and "receiveVideo: true" in js
+    assert "getUserMedia" not in js

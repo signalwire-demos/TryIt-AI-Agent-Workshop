@@ -34,9 +34,7 @@ function hostedApps() {
 function fakeAddress(key) { return `/public/e2e-${key}-agent`; }
 
 function isSdkUrl(u) {
-  return (u.hostname === 'cdn.signalwire.com' && u.pathname.startsWith('/@signalwire/'))
-    // blackjack vendors its own copy of the SDK next to its app.js
-    || (u.origin === BASE_URL && /^\/apps\/[^/]+\/signalwire\.js$/.test(u.pathname));
+  return u.hostname === 'cdn.signalwire.com' && u.pathname.startsWith('/@signalwire/');
 }
 
 /**

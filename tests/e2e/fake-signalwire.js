@@ -1,56 +1,63 @@
 /*
- * Stand-in for the SignalWire browser SDK, served by the e2e tests in place
- * of https://cdn.signalwire.com/@signalwire/client (and blackjack's vendored
- * signalwire.js). CI has no network and no SignalWire Space, and the point of
- * these tests is the contract between each hosted UI and its agent: WHAT the
- * page hands to client.dial(), not whether a WebRTC call completes.
+ * Stand-in for the SignalWire browser SDK (@signalwire/js v4, the 4.0.0-rc
+ * line), served by the e2e tests in place of the CDN build. CI has no network
+ * and no SignalWire Space, and the point of these tests is the contract
+ * between each hosted UI and its agent: WHAT the page hands to client.dial(),
+ * not whether a WebRTC call completes.
  *
- * Shape matches what the apps and /apps/_bridge.js rely on:
- *   window.SignalWire.SignalWire  async factory -> client
- *   client.on/off/emit/dial/disconnect
- *   session.on/off/emit/start/hangup/setInputVolume/self.mute/localStream...
+ * Shape matches what the apps, /apps/_bridge.js and showcase-call.js use:
+ *   new SignalWire.SignalWire(new SignalWire.StaticCredentialProvider({token}))
+ *   client.isConnected$ / errors$ / warnings$ / dial(address, options) / disconnect()
+ *   call.status$ / status / remoteStream$ / localStream$ / localStream / id
+ *   call.subscribe('user_event') / self.mute / self.unmute / hangup /
+ *   sendDigits / setInputVolume
  *
- * Every dial() is recorded, JSON-safe, on window.__dials. Tests drive the
- * agent side through window.__fakeSW (emit a user_event, end the call).
+ * Every dial() is recorded, JSON-safe, on window.__dials as the options with
+ * the address under `to`. Tests drive the agent side through window.__fakeSW
+ * (emit a user_event, end the call).
  */
 (function () {
   'use strict';
   if (window.__fakeSW) return;
 
-  function Emitter() { this._h = {}; }
-  Emitter.prototype.on = function (ev, fn) {
-    (this._h[ev] = this._h[ev] || []).push(fn);
-    return this;
-  };
-  Emitter.prototype.once = function (ev, fn) {
+  // Minimal BehaviorSubject: replays the current value to new subscribers,
+  // accepts a function or an {next, complete} observer, and completes.
+  function Subject(initial, replay) {
+    this._subs = [];
+    this._has = replay;
+    this._value = initial;
+    this._done = false;
+  }
+  Subject.prototype.subscribe = function (obs) {
+    var o = typeof obs === 'function' ? { next: obs } : (obs || {});
     var self = this;
-    function w() { self.off(ev, w); return fn.apply(this, arguments); }
-    return this.on(ev, w);
+    this._subs.push(o);
+    if (this._has && o.next) setTimeout(function () { o.next(self._value); }, 0);
+    if (this._done && o.complete) setTimeout(function () { o.complete(); }, 0);
+    return { unsubscribe: function () { self._subs = self._subs.filter(function (x) { return x !== o; }); } };
   };
-  Emitter.prototype.off = function (ev, fn) {
-    if (!this._h[ev]) return this;
-    this._h[ev] = fn ? this._h[ev].filter(function (f) { return f !== fn; }) : [];
-    return this;
-  };
-  Emitter.prototype.removeAllListeners = function () { this._h = {}; return this; };
-  Emitter.prototype.emit = function (ev) {
-    var args = Array.prototype.slice.call(arguments, 1);
-    (this._h[ev] || []).slice().forEach(function (fn) {
-      // Mirror a real emitter: a throwing handler surfaces as an uncaught
+  Subject.prototype.next = function (v) {
+    this._value = v; this._has = true;
+    this._subs.slice().forEach(function (o) {
+      // Mirror a real stream: a throwing handler surfaces as an uncaught
       // error (a pageerror in the test) instead of being silently swallowed.
-      setTimeout(function () { fn.apply(null, args); }, 0);
+      if (o.next) setTimeout(function () { o.next(v); }, 0);
     });
-    return true;
+  };
+  Subject.prototype.complete = function () {
+    if (this._done) return;
+    this._done = true;
+    this._subs.slice().forEach(function (o) { if (o.complete) setTimeout(function () { o.complete(); }, 0); });
   };
 
   var dials = (window.__dials = []);
   var clients = (window.__clients = []);
-  var sessions = [];
+  var calls = [];
   var CALL_ID = 'e2e-fake-call-id';
 
-  function snapshot(opts) {
+  function snapshot(address, opts) {
     // JSON-safe record of the dial options. DOM nodes become their id.
-    var out = {};
+    var out = { to: address };
     Object.keys(opts || {}).forEach(function (k) {
       var v = opts[k];
       if (v && typeof v === 'object' && v.nodeType === 1) {
@@ -72,86 +79,83 @@
     }
   }
 
-  function makeSession(opts) {
-    var s = new Emitter();
-    s.id = CALL_ID;
-    s.callId = CALL_ID;
-    s.options = opts;
-    s.localStream = makeStream();
-    s.remoteStream = makeStream();
-    s.peer = { localStream: s.localStream, remoteStream: s.remoteStream };
-    s.state = 'new';
-    s.self = {
-      mute: async function () {}, unmute: async function () {},
-      audioMute: async function () {}, audioUnmute: async function () {},
+  function makeCall(address, opts) {
+    var status$ = new Subject('new', true);
+    var userEvents = new Subject(null, false);
+    var local = makeStream();
+    var call = {
+      id: CALL_ID,
+      address: address,
+      options: opts,
+      status$: status$,
+      remoteStream$: new Subject(makeStream(), true),
+      localStream$: new Subject(local, true),
+      localStream: local,
+      get status() { return status$._value; },
+      self: {
+        localStream: local,
+        mute: async function () {}, unmute: async function () {},
+      },
+      subscribe: function (type) {
+        if (type !== 'user_event') return new Subject(null, false);
+        return userEvents;
+      },
+      sendDigits: async function () {},
+      setInputVolume: async function () {},
+      hangup: async function () {
+        if (status$._value === 'disconnected') return;
+        status$.next('disconnected');
+        status$.complete();
+      },
+      __userEvents: userEvents,
     };
-    var noop = async function () {};
-    ['audioMute', 'audioUnmute', 'videoMute', 'videoUnmute', 'setInputVolume',
-     'setOutputVolume', 'setMicrophoneVolume', 'setSpeakerVolume', 'updateCamera',
-     'updateMicrophone', 'updateSpeaker', 'sendDigits', 'deaf', 'undeaf']
-      .forEach(function (m) { s[m] = noop; });
-    s.start = async function () {
-      s.state = 'active';
-      var joined = { call_id: CALL_ID, room_session: { id: 'e2e-room', name: 'e2e' },
-                     member: { id: 'e2e-member' }, state: 'active' };
-      setTimeout(function () {
-        s.emit('room.started', joined);
-        s.emit('call.joined', joined);
-        s.emit('room.joined', joined);
-        s.emit('call.state', { state: 'active', call_state: 'active', call_id: CALL_ID });
-      }, 20);
-      return s;
-    };
-    s.hangup = async function () {
-      if (s.state === 'ended') return;
-      s.state = 'ended';
-      s.emit('call.state', { state: 'ended', call_state: 'ended', call_id: CALL_ID });
-      s.emit('call.ended', { call_id: CALL_ID });
-      s.emit('room.left', {});
-      s.emit('destroy', {});
-    };
-    s.leave = s.hangup;
-    sessions.push(s);
-    return s;
+    calls.push(call);
+    setTimeout(function () { status$.next('connecting'); }, 5);
+    setTimeout(function () { status$.next('connected'); }, 20);
+    return call;
   }
 
-  function makeClient(clientOpts) {
-    var c = new Emitter();
-    c.__options = { tokenLength: clientOpts && clientOpts.token ? String(clientOpts.token).length : 0 };
-    c.dial = async function (opts) {
-      dials.push(snapshot.apply(null, arguments));
-      return makeSession(opts);
-    };
-    c.disconnect = async function () {};
-    c.online = async function () {};
-    c.offline = async function () {};
-    c.connect = async function () { return c; };
-    clients.push(c);
-    return c;
+  function StaticCredentialProvider(cred) {
+    this.__tokenLength = cred && cred.token ? String(cred.token).length : 0;
   }
+
+  function SignalWire(credentialProvider, clientOptions) {
+    this.__options = {
+      tokenLength: credentialProvider && credentialProvider.__tokenLength || 0,
+      clientOptions: clientOptions || null,
+    };
+    this.isConnected$ = new Subject(false, true);
+    this.errors$ = new Subject(null, false);
+    this.warnings$ = new Subject(null, false);
+    var self = this;
+    setTimeout(function () { self.isConnected$.next(true); }, 5);
+    clients.push(this);
+  }
+  SignalWire.prototype.dial = async function (address, opts) {
+    dials.push(snapshot.apply(null, arguments));
+    return makeCall(address, opts);
+  };
+  SignalWire.prototype.disconnect = async function () { this.isConnected$.next(false); };
 
   window.SignalWire = {
-    SignalWire: async function SignalWire(opts) { return makeClient(opts); },
-    // blackjack falls back to Fabric() when SignalWire() is missing.
-    Fabric: async function Fabric(opts) { return makeClient(opts); },
+    SignalWire: SignalWire,
+    StaticCredentialProvider: StaticCredentialProvider,
     __fake: true,
   };
 
   window.__fakeSW = {
     CALL_ID: CALL_ID,
-    sessions: function () { return sessions.length; },
-    // Deliver a user_event as the agent would. The v4 SDK hands handlers a
-    // payload whose `params` is the event body, and apps unwrap it
-    // themselves. Delivered on the latest session only: several apps listen
-    // on both client and session, and a real call delivers once.
+    sessions: function () { return calls.length; },
+    // Deliver a user_event as the agent would: the v4 SDK hands subscribers
+    // a frame whose `params` is the event body, and apps unwrap it themselves.
     emitUserEvent: function (body) {
-      var s = sessions[sessions.length - 1];
-      if (!s) throw new Error('no fake session to emit on');
-      s.emit('user_event', { event_type: 'user_event', params: body });
+      var c = calls[calls.length - 1];
+      if (!c) throw new Error('no fake call to emit on');
+      c.__userEvents.next({ event_type: 'user_event', params: body });
     },
     endCall: function () {
-      var s = sessions[sessions.length - 1];
-      if (s) s.hangup();
+      var c = calls[calls.length - 1];
+      if (c) c.hangup();
     },
   };
 })();

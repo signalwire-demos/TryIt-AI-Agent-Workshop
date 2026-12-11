@@ -111,3 +111,12 @@ def test_triage_chips_key_off_the_step_not_the_wording():
     assert "convo.step === 'triage'" in html
     assert html.index("convo.step === 'triage'") < html.index("SUGGEST.find(")
     assert "route_request" in html and "#40E0D0" in html
+
+
+def test_page_loads_no_sdk_of_its_own():
+    """The page never touches window.SignalWire: the address widget bundles its
+    own @signalwire/js and builds its client from widget.token/destination. A
+    CDN SDK tag here would be dead weight, so there is none to keep in step."""
+    html = (ROOT / "index.html").read_text()
+    assert "cdn.signalwire.com" not in html
+    assert "window.SignalWire" not in html and "SignalWire.SignalWire" not in html

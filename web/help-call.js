@@ -33,9 +33,9 @@
   "use strict";
 
   // Pinned: moving it needs a live call, and a green test suite alone is not enough.
-  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2/dist/browser.umd.js";
+  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js";
   // Subresource integrity: the browser refuses the file if its bytes change.
-  var SDK_SRI = "sha384-Kk0/vddfAt7SIMj007zJKd7u+ceRUOI6CScDaw2Vf3kk6XYX06t7pCpRaSzOj+87";
+  var SDK_SRI = "sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz";
   var AUTO_HANGUP_MS = 10 * 60 * 1000;
   var DIAL_RETRY_DELAY_MS = 1500;
   var SDK_RETRY_DELAY_MS = 1000;
@@ -673,9 +673,9 @@
         rootElement: s.sink,
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
         video: isVideo && SEND_CAMERA,
-        // rc.2 defaults this to false, which negotiates sendonly video: no avatar.
+        // The rc line defaults this to false, which negotiates sendonly video: no avatar.
         receiveVideo: isVideo,
-        // Inert on @signalwire/js rc.2 (an @signalwire/client option); kept alongside.
+        // Inert on @signalwire/js rc.2/rc.5 (a retired @signalwire/client option); kept alongside.
         negotiateVideo: isVideo,
         userVariables: { showcase_session_id: global.SHOWCASE_SESSION_ID, step: opts.step || "", channel: isVideo ? "video" : "audio" },
       });

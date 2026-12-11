@@ -42,8 +42,20 @@ def test_appjs_wired_to_token_endpoint():
 def test_bridge_and_sdk_script_included():
     html = (Path(__file__).resolve().parent.parent
             / "web" / "apps" / "cabby" / "index.html").read_text()
-    assert "/apps/_bridge.js" in html
-    assert "cdn.signalwire.com/@signalwire/client" in html
+    sdk = "cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js"
+    assert "/apps/_bridge.js" in html and sdk in html
+    # The bridge subclasses the SDK's client, so it loads after it.
+    assert html.index(sdk) < html.index("/apps/_bridge.js")
+    assert "@signalwire/client" not in html
+
+
+def test_appjs_uses_the_v4_api():
+    js = (Path(__file__).resolve().parent.parent
+          / "web" / "apps" / "cabby" / "app.js").read_text()
+    assert "new SW.SignalWire(new SW.StaticCredentialProvider(" in js
+    assert "callClient.dial(tokenData.address, {" in js
+    for gone in ("rootElement", "room.joined", "room.left", ".start()", "SignalWire.SignalWire({"):
+        assert gone not in js, gone
 
 
 def test_call_card_present_next_to_vanity_number():

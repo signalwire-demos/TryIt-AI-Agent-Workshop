@@ -5,10 +5,17 @@ the intake runs as gather_info so the model cannot reorder, skip or re-ask.
 
 Showcase adaptations: tickets live on the instance (self.service_requests)
 behind the redacted /api/experiences/afterhours/requests board, media comes
-from media_url(), the voice is pinned, and upstream's diagnostics (transcript
-logging, debug-event file, model pin, voice picker, SMS pager) are not carried
-over -- see docs/upstream_ports.json.
+from media_url(), and upstream's diagnostics (transcript logging, debug-event
+file, model pin, SMS pager) are not carried over -- see docs/upstream_ports.json.
+
+Voice picker (upstream b25612f/918b24d), per caller: upstream wrote the pick to
+one shared temp file through a query on its token endpoint, so one visitor
+changed every caller's voice. Here the browser keeps the pick in localStorage and sends it as
+userVariables.voice on the dial; _per_call_voice applies it to the SDK's
+per-request copy of the agent only, so nothing is stored between calls.
 """
+import json
+import pathlib
 import random
 import re
 from datetime import datetime
@@ -16,6 +23,28 @@ from datetime import datetime
 from signalwire import AgentBase, SwaigFunctionResult
 
 from experiences.common import ShowcaseAgentMixin
+
+# The voice a call gets when the caller picked nothing, or something that is
+# not in the picker. Must match DEFAULT_VOICE_ID in web/apps/afterhours/app.js.
+DEFAULT_VOICE = "elevenlabs.adam"
+_VOICE_DIR = pathlib.Path(__file__).resolve().parents[2] / "web" / "apps" / "afterhours"
+
+
+def _load_allowed_voices() -> frozenset:
+    """Voice ids from the same files the hosted UI's dropdown is built from, so
+    a caller cannot inject an arbitrary TTS string into the SWML."""
+    ids = set()
+    for name in ("inworld_voices.json", "elevenlabs_voices.json"):
+        try:
+            ids.update(v["voiceId"] for v in json.loads((_VOICE_DIR / name).read_text())
+                       if isinstance(v, dict) and isinstance(v.get("voiceId"), str) and v["voiceId"])
+        except (OSError, ValueError):
+            pass
+    ids.add(DEFAULT_VOICE)
+    return frozenset(ids)
+
+
+ALLOWED_VOICES = _load_allowed_voices()
 
 
 def generate_ticket_number():
@@ -109,7 +138,9 @@ class AfterHoursAgent(ShowcaseAgentMixin, AgentBase):
         self._setup_prompts()
         self._setup_contexts()
         self._setup_functions()
-        self.add_language(name="English", code="en-US", voice="elevenlabs.adam")
+        # The default; _per_call_voice swaps it per call.
+        self.add_language(name="English", code="en-US", voice=DEFAULT_VOICE)
+        self.set_dynamic_config_callback(self._per_call_voice)
         self.add_hints([
             "Wire Heating and Air",
             "air conditioning", "AC", "heating", "furnace",
@@ -159,6 +190,19 @@ class AfterHoursAgent(ShowcaseAgentMixin, AgentBase):
         self.set_param("video_idle_file", self.media_url("afterhours/sigmond_pc_idle.mp4"))
         self.set_param("video_talking_file", self.media_url("afterhours/sigmond_pc_talking.mp4"))
         return super().on_swml_request(request_data, callback_path, request)
+
+    def _per_call_voice(self, query_params, body_params, headers, agent):
+        """Speak in the voice the caller picked in the hosted UI.
+
+        `agent` is the SDK's ephemeral per-request copy with its own
+        _languages list, so the swap never reaches the shared instance or a
+        concurrent call. Unknown or missing ids keep DEFAULT_VOICE.
+        """
+        voice = (self.extract_user_vars(body_params) or {}).get("voice")
+        if isinstance(voice, str) and voice in ALLOWED_VOICES and voice != DEFAULT_VOICE:
+            # set_languages([]) ignores an empty list, so clear directly.
+            agent._languages = []
+            agent.add_language(name="English", code="en-US", voice=voice)
 
     def _setup_prompts(self):
         """Configure the agent's personality."""

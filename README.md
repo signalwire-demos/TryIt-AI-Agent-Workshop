@@ -67,7 +67,7 @@ browser ──HTTPS──> FastAPI app (uvicorn, one Dokku process)
 
 - `templates/` holds Jinja pages: the workshop (`/`), the demo shell (`/experiences`), native demo pages, and admin.
 - `web/` is served at `/static`. `web/apps/<key>/` holds standalone "hosted" demo apps, shown in an iframe at `/apps/<key>/`. `web/apps/_bridge.js` connects each hosted app to the shell.
-- Browser SDK: most pages load `@signalwire/client` from the CDN. The workshop page, `web/call-widget.js` and `web/help-call.js` load `@signalwire/js@4.0.0-rc.2` (pinned and checked by `tests/test_sdk_pinned.py`).
+- Browser SDK: every page and hosted app loads one build, `@signalwire/js` (currently 4.0.0-rc.5), pinned with an integrity hash. The version, hash and date of the last live verification live in `docs/browser_sdk.json`; `tests/test_sdk_pinned.py` fails if any page differs. `/apps/_bridge.js` loads after it in every hosted app. The healthcare address widget (`web/apps/healthcare/address-widget.umd.js`) bundles its own `@signalwire/js` 4.0.0-rc.3, which nothing here tracks.
 - A browser call works like this: the page fetches `/api/token/<key>`, gets a guest token and a Call Fabric address, then dials it over WebRTC.
 
 **State.**
@@ -332,7 +332,7 @@ A standing decision recorded in the manifest: hosted apps load `@signalwire/clie
 - **Santa: one live call needed before the next publish.** The fix changes santa to receive-only video so no camera prompt appears. Confirm Santa's avatar still renders.
 - **Santa: transcripts are stored.** `routes/webhooks.py` keeps the whole post-prompt payload, including `call_log` (the full transcript), in `calls.raw_payload` with no expiry. Santa talks to children. Decide whether to drop `call_log` for santa, or add a retention limit. The privacy page says transcripts are kept, so update it if this changes. Legal should review `web/apps/santa/privacy.html`.
 - **`@signalwire/client` is loaded without a version.** A new CDN release changes production with no deploy. Consider pinning it.
-- **Mixed browser SDKs.** The workshop and call widget use `@signalwire/js@4.0.0-rc.2`. Everything else uses `@signalwire/client`.
+- **Browser SDK upgrades.** The nightly CDN drift job (`scripts/cdn_drift.py`) opens a pull request when npm has a newer `@signalwire/js`, mermaid or chart.js: new version and hash on every page, and `live_verified` in `docs/browser_sdk.json` reset to null. Merge it after CI, e2e and test calls (one native demo, one hosted app, the workshop widget), and set `live_verified` to that date.
 - **SDK version.** `requirements.txt` sets a floor (`signalwire-sdk>=3.18.2`), not a pin, so every deploy installs the newest release and the org's nightly SDK drift job redeploys the app when a new one ships. The weekly canary still runs the suite against the newest release.
 - **Older copy in the org.** `signalwire-demos/AI-Agent-Showcase` holds an older version of this code (last push 2026-09-25). Deploy from TryIt-AI-Agent-Workshop only.
 - **Stale items in code.** `pytest.ini` filters warnings from the old `signalwire_agents` package. `tests/route_manifest.json` leaves out `healthcare` and `insurance_claims`. Some registry `template` fields for hosted apps point to files that do not exist (unused, because hosted apps redirect first). `swx/provision.py` says numbers are "never purchased", but `purchase_number` exists and the workshop setup can buy numbers.

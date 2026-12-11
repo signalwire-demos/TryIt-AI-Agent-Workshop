@@ -46,3 +46,18 @@ def test_partial_renders(client):
     assert r.status_code == 200
     assert str(r.url).endswith("/apps/utility/")
     assert "Volt Electric" in r.text
+
+
+def test_hosted_ui_uses_the_v4_sdk():
+    from pathlib import Path
+    app = Path(__file__).resolve().parent.parent / "web" / "apps" / "utility"
+    html = (app / "index.html").read_text()
+    sdk = "cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js"
+    assert sdk in html and "@signalwire/client" not in html
+    assert html.index(sdk) < html.index("/apps/_bridge.js")
+    js = (app / "app.js").read_text()
+    assert "/api/token/utility" in js
+    assert "new SW.SignalWire(new SW.StaticCredentialProvider(" in js
+    assert "callClient.dial(tokenData.address, {" in js
+    for gone in ("rootElement", "room.joined", "room.left", ".start()", "SignalWire.SignalWire({"):
+        assert gone not in js, gone

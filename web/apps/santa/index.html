@@ -33,8 +33,10 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 
-    <!-- SignalWire JavaScript SDK -->
-    <script src="https://cdn.signalwire.com/@signalwire/client@0.0.1/dist/index.umd.js" integrity="sha384-nZysCjy6zAKaPxhfCawMc82Klo+F8+v6XSke+e+wneIuNUFHfQf74iT8xWio2hOx" crossorigin="anonymous"></script>
+    <!-- SignalWire browser SDK (pinned + SRI; UMD global is window.SignalWire),
+         then the showcase bridge, which subclasses SignalWire.SignalWire. -->
+    <script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" crossorigin="anonymous"></script>
+    <script src="/apps/_bridge.js"></script>
 
     <!-- Structured Data for SEO -->
     <script type="application/ld+json">
@@ -72,7 +74,6 @@
     <script src="/static/nav-drawer.js"></script>
 </head>
 <body>
-    <script src="/apps/_bridge.js"></script>
     <!-- Animated Snow Background -->
     <div class="snow-container" id="snowContainer"></div>
 

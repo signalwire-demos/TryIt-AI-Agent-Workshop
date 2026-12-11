@@ -24,14 +24,32 @@ Displays service requests and handles real-time updates.
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="afterhours.png">
 
+    <!-- Apply the saved theme before first paint (avoids a flash of the
+         default). Only the two upstream themes set an attribute the
+         stylesheet matches; anything else renders the default Showcase look.
+         Must agree with THEMES/DEFAULT_THEME in app.js. -->
+    <script>
+        try {
+            var t = localStorage.getItem('afterhoursTheme');
+            document.documentElement.setAttribute('data-theme',
+                (t === 'classic' || t === 'signalwire') ? t : 'showcase');
+        } catch (e) {}
+    </script>
+
+    <!-- SignalWire brand type, used only by the SignalWire theme; loaded up
+         front so switching to it does not flash fallback type. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+
     <!-- Styles -->
     <link rel="stylesheet" href="styles.css">
 
-    <!-- SignalWire SDK -->
-    <script src="https://cdn.signalwire.com/@signalwire/client@0.0.1/dist/index.umd.js" integrity="sha384-nZysCjy6zAKaPxhfCawMc82Klo+F8+v6XSke+e+wneIuNUFHfQf74iT8xWio2hOx" crossorigin="anonymous"></script>
+    <!-- SignalWire SDK (pinned, docs/browser_sdk.json), then the showcase bridge -->
+    <script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" crossorigin="anonymous"></script>
+    <script src="/apps/_bridge.js"></script>
 </head>
 <body>
-    <script src="/apps/_bridge.js"></script>
     <!-- Header -->
     <header>
         <a href="https://github.com/signalwire-demos/afterhours" target="_blank" class="github-link" title="View on GitHub">
@@ -59,6 +77,14 @@ Displays service requests and handles real-time updates.
             <div class="controls">
                 <button id="connect-btn" onclick="connect()">Connect</button>
                 <button id="disconnect-btn" onclick="disconnect()" disabled>Disconnect</button>
+                <!-- Per visitor: saved in this browser and sent on the dial as
+                     userVariables.voice; the agent checks it against these lists. -->
+                <label class="voice-select-label" title="Agent voice">
+                    <span aria-hidden="true">🗣️</span>
+                    <select id="voiceSelect" class="voice-select" aria-label="Agent voice">
+                        <!-- Voices loaded from inworld_voices.json / elevenlabs_voices.json -->
+                    </select>
+                </label>
             </div>
 
             <!-- Status Display -->
@@ -108,6 +134,16 @@ Displays service requests and handles real-time updates.
             <a href="https://github.com/signalwire-demos/afterhours" target="_blank">GitHub</a> |
             <a href="https://developer.signalwire.com" target="_blank">Documentation</a>
         </p>
+        <div class="footer-row">
+            <label class="theme-picker">
+                Theme
+                <select id="themeSelect" aria-label="Interface theme">
+                    <option value="showcase">Showcase</option>
+                    <option value="classic">Wire Heating</option>
+                    <option value="signalwire">SignalWire</option>
+                </select>
+            </label>
+        </div>
     </footer>
 
     <!-- Application JavaScript -->

@@ -29,7 +29,10 @@ jobs:
   # upgrading means a new version + hash and a test call. scripts/cdn_drift.py.
   cdn-drift:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,8 +52,62 @@ jobs:
             cat report.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # 1 = something behind, 2 = the registry could not be checked.
-          exit "$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+        id: report
+      # The mechanical half of an upgrade, as a pull request a person merges:
+      # new version + recomputed hash on every page, docs/browser_sdk.json's
+      # live_verified reset. Never merged automatically.
+      - name: Open or refresh the upgrade pull request
+        if: steps.report.outputs.code == '1'
+        env:
+          # A PR opened with the default GITHUB_TOKEN does not trigger CI or
+          # e2e. The org token does, so the PR arrives already tested.
+          GH_TOKEN: ${{ secrets.GH_ORG_TOKEN || github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          python scripts/cdn_drift.py --update > moved.json || true
+          if git diff --quiet; then
+            echo "nothing to rewrite (a new file could not be fetched?)"; cat moved.json; exit 0
+          fi
+          summary=$(python - <<'PY'
+          import json
+          moved = json.load(open("moved.json"))["moved"]
+          ok = [m for m in moved if "error" not in m]
+          print(", ".join(f"{m['package']} {m['from']} -> {m['to']}" for m in ok))
+          PY
+          )
+          branch="cdn-update/$(echo "$summary" | tr -c 'A-Za-z0-9.\n' '-' | tr -s '-' | cut -c1-80)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git commit -qam "Update CDN scripts: $summary"
+          git push -f origin "$branch"
+          body=$(python - <<'PY'
+          import json
+          moved = json.load(open("moved.json"))["moved"]
+          lines = ["Opened by the nightly CDN drift check (scripts/cdn_drift.py --update).", "",
+                   "| package | from | to | note |", "|---|---|---|---|"]
+          for m in moved:
+              note = m.get("error") or ("**major version**: read the changelog" if m.get("major") else "")
+              lines.append(f"| `{m['package']}` | {m['from']} | {m['to']} | {note} |")
+          lines += ["", "Before merging:",
+                    "- [ ] CI and e2e green on this PR",
+                    "- [ ] Test calls on the deployed site (one native demo, one hosted app, the workshop widget)",
+                    "- [ ] If `@signalwire/js` moved: set `live_verified` in `docs/browser_sdk.json` to the date of those calls"]
+          print("\n".join(lines))
+          PY
+          )
+          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --title "Update CDN scripts: $summary" --body "$body"
+          else
+            gh pr create --base "$BASE" --head "$branch" --title "Update CDN scripts: $summary" --body "$body"
+          fi
+      - name: Fail the job while something is behind
+        if: steps.report.outputs.code != '0'
+        run: |
+          echo "cdn_drift.py exited ${{ steps.report.outputs.code }} (1 = behind, 2 = registry unreachable)"
+          exit 1
 
   # Are our ports of signalwire-demos repos behind upstream? Blackjack's
   # 720p clips and cinebot's missing fixes were both upstream fixes we never

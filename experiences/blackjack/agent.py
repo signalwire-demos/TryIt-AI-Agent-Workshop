@@ -1,11 +1,36 @@
 """Blackjack Dealer: video-avatar casino dealer with a rendered card table.
 Ported from signalwire-demos/blackjack; the deck, scoring, contexts, and
 tools are unchanged. Game state lives in SWML global_data."""
+import json
+import pathlib
 import random
 
 from signalwire import AgentBase, SwaigFunctionResult
 
 from experiences.common import ShowcaseAgentMixin
+
+# The hosted UI's dealer-voice picker (upstream 0921dad) sends its choice as
+# userVariables.voice on each dial. Only ids from the same vendor lists the
+# dropdown is built from are honored, so a caller cannot inject an arbitrary
+# TTS string into the SWML. Unlike upstream (a per-guest map, later a DB,
+# 934d50c) nothing is stored: the voice is read from the SWML request of the
+# call it applies to, so visitors share no state.
+DEFAULT_VOICE = "elevenlabs.adam"
+_VOICE_DIR = pathlib.Path(__file__).resolve().parents[2] / "web" / "apps" / "blackjack"
+
+
+def _load_allowed_voices() -> frozenset:
+    ids = {DEFAULT_VOICE}
+    for path in sorted(_VOICE_DIR.glob("*_voices.json")):
+        try:
+            ids.update(v["voiceId"] for v in json.loads(path.read_text())
+                       if isinstance(v, dict) and v.get("voiceId"))
+        except (OSError, ValueError):
+            pass
+    return frozenset(ids)
+
+
+ALLOWED_VOICES = _load_allowed_voices()
 
 # Plain-language definitions for blackjack vocabulary the player may not know.
 GLOSSARY = {
@@ -680,12 +705,13 @@ class BlackjackDealer(ShowcaseAgentMixin, AgentBase):
             return SwaigFunctionResult(response)
 
         # No need for resolve_hand or reset_game - all handled automatically
-        # Configure voice
+        # Configure voice (the default; _per_call_voice swaps it per call)
         self.add_language(
             name="English",
             code="en-US",
-            voice="elevenlabs.adam"
+            voice=DEFAULT_VOICE
         )
+        self.set_dynamic_config_callback(self._per_call_voice)
 
         # Add game-related hints for speech recognition
         self.add_hints([
@@ -774,6 +800,19 @@ class BlackjackDealer(ShowcaseAgentMixin, AgentBase):
     def _card_name(self, card):
         """Get the display name of a card"""
         return f"{card['rank'].capitalize()} of {card['suit'].capitalize()}"
+
+    def _per_call_voice(self, query_params, body_params, headers, agent):
+        """Deal in the voice the caller picked in the hosted UI.
+
+        `agent` is the SDK's ephemeral per-request copy with its own
+        _languages list, so the swap never reaches the shared instance or a
+        concurrent call. Unknown or missing ids keep DEFAULT_VOICE.
+        """
+        voice = str(self.extract_user_vars(body_params).get("voice") or "")
+        if voice in ALLOWED_VOICES and voice != DEFAULT_VOICE:
+            # set_languages([]) ignores an empty list, so clear directly.
+            agent._languages = []
+            agent.add_language(name="English", code="en-US", voice=voice)
 
     def on_swml_request(self, request_data, callback_path, request=None):
         self.record_call_start(request_data)

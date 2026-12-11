@@ -7,8 +7,12 @@ From voice_ai_call_test.html, and already implemented once in call-widget.js:
                            word boundaries. Off keeps the level predictable.
   inputVolume: 125         a flat +25% so a quiet laptop mic still lands in the
                            pipeline's range. Not a getUserMedia constraint --
-                           the SDK exposes `inputVolume` read-only and takes
-                           the value through `setInputVolume()` after connect.
+                           it goes through `setInputVolume()` after connect.
+                           NOTE: the @signalwire/js rc bundles the site loads
+                           (rc.2, rc.5) have no setInputVolume at all, so on
+                           them every boost below is a guarded no-op. They are
+                           kept, guarded, for a build that adds it; AGC off is
+                           the half that actually applies today.
 
 The showcase dials from three places: the workshop's call-widget.js, the
 gallery's showcase-call.js, and ten hosted apps that each carry their own

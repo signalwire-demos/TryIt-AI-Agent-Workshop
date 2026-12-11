@@ -90,7 +90,7 @@ for (const app of hostedApps()) {
     const dials = await dialsOf(page);
     expect(dials, 'dial() called more than once for one click').toHaveLength(1);
     const d = dials[0];
-    expect(d.__argCount, 'dial() takes ONE options object').toBe(1);
+    expect(d.__argCount, 'dial(address, options): the v4 SDK takes the address first').toBe(2);
     expect(d.to).toBe(fakeAddress(app));
     expect(typeof d.audio, `audio must be a constraints object, got ${JSON.stringify(d.audio)}`).toBe('object');
     expect(d.audio.autoGainControl).toBe(false);
@@ -122,31 +122,36 @@ test('healthcare: chat opens with Ava, and Call mints the guest token first', as
   expect(minted).toEqual({ token: 'e2e.fake.healthcare.token', destination: fakeAddress('healthcare') });
 });
 
-test('guacamole: the picked voice rides the dial and the agent speaks it', async ({ page, request }) => {
-  const errors = await openApp(page, 'guacamole');
+// The voice pickers keep the choice in the visitor's own browser and send it
+// on the dial as userVariables.voice; the agent validates it per call. There
+// is no server-side store, so one visitor's pick can never change another's.
+// Each test picks a non-default voice, checks it rides the dial, then hands
+// the captured userVariables to the real agent (the way the platform does, as
+// vars.userVariables on the SWML fetch) and checks the voice it will speak.
+async function voiceRoundTrip(page, request, { app, connect, agentPath }) {
+  const errors = await openApp(page, app);
   const select = page.locator('#voiceSelect');
-  await expect(select.locator('option')).not.toHaveCount(0);
   await expect.poll(() => select.locator('option').count()).toBeGreaterThan(1);
 
   const defaultVoice = await select.inputValue();
   expect(defaultVoice).toBe('elevenlabs.adam');
   const values = await select.locator('option').evaluateAll((os) => os.map((o) => o.value));
-  const picked = values.find((v) => v && v !== defaultVoice && !v.includes('adam'));
+  const picked = values.find((v) => v && v.startsWith('elevenlabs.') && !v.includes('adam'))
+    || values.find((v) => v && v !== defaultVoice && !v.includes('adam'));
   expect(picked, 'need a non-default voice in the dropdown').toBeTruthy();
-  await select.selectOption(picked);
+  // force: blackjack keeps the native <select> visually hidden behind its
+  // custom dropdown; the select is still the source of truth.
+  await select.selectOption(picked, { force: true });
 
-  await page.locator('#connectBtn').click();
+  await connect(page);
   await expect.poll(() => dialsOf(page).then((d) => d.length)).toBe(1);
   const [dial] = await dialsOf(page);
   expect(dial.userVariables.voice).toBe(picked);
 
-  // Close the loop: hand the captured userVariables to the real agent the way
-  // the platform does (vars.userVariables on the SWML fetch) and check the
-  // voice it will speak with.
   const agentSwml = async (userVariables) => {
-    const resp = await request.post('/agents/guacamole', {
+    const resp = await request.post(agentPath, {
       headers: { Authorization: 'Basic ' + Buffer.from(`${SWML_USER}:${SWML_PASSWORD}`).toString('base64') },
-      data: { call: { call_id: 'e2e-guac-voice' }, vars: { userVariables } },
+      data: { call: { call_id: `e2e-${app}-voice` }, vars: { userVariables } },
     });
     expect(resp.status(), await resp.text()).toBe(200);
     const doc = await resp.json();
@@ -164,9 +169,31 @@ test('guacamole: the picked voice rides the dial and the agent speaks it', async
   expect(spoken).toContain(engine);
   expect(spoken).not.toContain('adam');
 
-  // And the default is what a call without a pick gets.
+  // A call without a pick (or with a forged one) gets the default.
   expect(await agentSwml({ ...dial.userVariables, voice: undefined })).toContain('adam');
+  expect(await agentSwml({ ...dial.userVariables, voice: 'evil.voice' })).toContain('adam');
   expect(errors).toEqual([]);
+}
+
+test('guacamole: the picked voice rides the dial and the agent speaks it', async ({ page, request }) => {
+  await voiceRoundTrip(page, request, {
+    app: 'guacamole', agentPath: '/agents/guacamole',
+    connect: (p) => p.locator('#connectBtn').click(),
+  });
+});
+
+test('afterhours: the picked voice rides the dial and the agent speaks it', async ({ page, request }) => {
+  await voiceRoundTrip(page, request, {
+    app: 'afterhours', agentPath: '/agents/afterhours',
+    connect: (p) => p.locator('#connect-btn').click(),
+  });
+});
+
+test('blackjack: the picked dealer voice rides the dial and the agent speaks it', async ({ page, request }) => {
+  await voiceRoundTrip(page, request, {
+    app: 'blackjack', agentPath: '/agents/blackjack',
+    connect: (p) => p.locator('#video-placeholder').click(),
+  });
 });
 
 test('blackjack: clicking the dealer placeholder starts a call', async ({ page }) => {

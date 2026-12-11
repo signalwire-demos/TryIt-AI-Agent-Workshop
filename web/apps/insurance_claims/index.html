@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<!-- The Browser SDK build every hosted Showcase app uses; _bridge.js adds the
-     shared session-cache clear, input boost and tool-event relay. -->
-<script src="https://cdn.signalwire.com/@signalwire/client@0.0.1/dist/index.umd.js" integrity="sha384-nZysCjy6zAKaPxhfCawMc82Klo+F8+v6XSke+e+wneIuNUFHfQf74iT8xWio2hOx" crossorigin="anonymous"></script>
+<!-- The browser SDK every hosted Showcase app uses (@signalwire/js, pinned in
+     docs/browser_sdk.json); _bridge.js wraps it with the shared session-cache
+     clear and tool-event relay. -->
+<script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" crossorigin="anonymous"></script>
 <script src="/apps/_bridge.js"></script>
 </head>
 <body>

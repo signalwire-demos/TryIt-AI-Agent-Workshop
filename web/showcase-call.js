@@ -40,6 +40,11 @@ class ShowcaseCall {
     this._muted = false;
     this._mediaEl = null;
     this._mediaObserver = null;
+    // @signalwire/js v4 (rc line): every observable subscription made for the
+    // current call, so teardown can unsubscribe them all, and the latest local
+    // stream from call.localStream$ (mute and the orb read it).
+    this._subs = [];
+    this._localStream = null;
     // Handles for the two epoch-guarded rechecks below, so a stale one can be
     // cancelled instead of just left to no-op against a bumped epoch.
     this._watchdogRecheckTimer = null;
@@ -133,30 +138,36 @@ class ShowcaseCall {
       // mints its own token, so a resumed session gets resource_not_allowed
       // on the new address. Clear the cache so every connect authenticates
       // with the token minted for THIS experience.
-      ['ci-SAT', 'pt-SAT', 'as-SAT'].forEach((k) => {
+      ['ci-SAT', 'pt-SAT', 'as-SAT', 'ci', 'pt'].forEach((k) => {
         try { sessionStorage.removeItem(k); } catch (e) { /* storage disabled */ }
       });
 
-      this.client = await window.SignalWire.SignalWire({ token, logLevel: 'warn' });
-      this.client.on('user_event', this._handleRoomEvent);
-      this.client.on('calling.user_event', this._handleRoomEvent);
-      this.client.on('signalwire.event', (p) => {
-        if (p.event_type === 'user_event') this._handleRoomEvent(p.params || p);
-      });
+      // @signalwire/js v4: the constructor connects on its own; the guest
+      // token goes in through a StaticCredentialProvider.
+      const SW = window.SignalWire;
+      if (!SW || typeof SW.SignalWire !== 'function' || typeof SW.StaticCredentialProvider !== 'function') {
+        throw new Error('SignalWire SDK not loaded');
+      }
+      this.client = new SW.SignalWire(new SW.StaticCredentialProvider({ token }), { logLevel: 'warn' });
+      const track = (sub) => { if (sub) this._subs.push(sub); return sub; };
+      track(this.client.errors$ && this.client.errors$.subscribe((e) => {
+        if (e) console.error('SDK error:', e.code, e.message);
+      }));
+      await this._waitForConnected(this.client, 15000);
+      if (!this.inFlight || epoch !== this._epoch) { this.handleDisconnect(); return; }
 
       this.updateStatus('connecting', 'Dialing Sigmond...');
-      const session = await this.client.dial({
-        to: address,
-        rootElement: this.videoContainer,
+      const session = await this.client.dial(address, {
         // AGC OFF, matching call-widget.js and every hosted app: automatic
         // gain rides the level up and down mid-sentence and the ASR pipeline
-        // reads that variation as word boundaries. The paired +25% input
-        // volume is applied after connect (setInputVolume below) because the
-        // SDK exposes `inputVolume` read-only and only takes a value through
-        // the setter.
+        // reads that variation as word boundaries.
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
         video: this.video,
-        negotiateVideo: this.video,
+        // The rc line defaults receiveVideo to FALSE, which offers sendonly
+        // video and leaves the avatar black (see call-widget.js). Ask to
+        // receive whenever the demo shows video.
+        receiveAudio: true,
+        receiveVideo: this.video,
         userVariables: Object.assign({}, this.userVariables, {
           showcase_session_id: String(window.SHOWCASE_SESSION_ID),
           experience: this.experience
@@ -169,34 +180,55 @@ class ShowcaseCall {
         return;
       }
 
-      session.on('user_event', this._handleRoomEvent);
-      session.on('room.joined', () => {
-        // Stale listener from a call this instance has since moved on from
-        // (e.g. a very late room.joined after the user hung up and redialed).
+      track(session.subscribe('user_event').subscribe((evt) => {
+        if (epoch === this._epoch) this._handleRoomEvent(evt && evt.params ? evt.params : evt);
+      }));
+      // The rc SDK renders nothing itself (there is no rootElement): show the
+      // remote stream in our own element inside the video container.
+      track(session.remoteStream$.subscribe((stream) => {
+        if (epoch === this._epoch && stream) this._showRemoteStream(stream, epoch);
+      }));
+      track(session.localStream$ && session.localStream$.subscribe((stream) => {
         if (epoch !== this._epoch) return;
-        // User pressed Hang up while `start()` was still resolving: disconnect()
-        // already nulled this.roomSession, so bail via the captured closure
-        // reference instead of leaving the call live until the server's cap.
-        if (!this.inFlight) {
-          try { session.hangup(); } catch (e) { console.error(e); }
-          return;
+        this._localStream = stream || null;
+        if (this._orb && typeof this._orb.updateLocalStream === 'function') {
+          this._orb.updateLocalStream(this._localStream);
         }
-        this.logEvent('call_started');
-        this.isConnected = true;
-        this.startAutoHangupCountdown();
-        this.updateButtons();
-        const ph = this.videoContainer.querySelector('.placeholder');
-        if (ph) ph.style.display = 'none';
-        this._attachMediaElement(epoch);
-        this._attachPeerWatchdog(session, epoch);
-        this.buildDeviceRow();
-        this._boostInputVolume(session);
-        this.onStateChange('live');
-      });
-      session.on('room.left', () => { if (epoch === this._epoch) this.handleDisconnect(); });
-      session.on('destroy', () => { if (epoch === this._epoch) this.handleDisconnect(); });
+      }));
 
-      await session.start();
+      let everConnected = false;
+      track(session.status$.subscribe({
+        next: (status) => {
+          if (epoch !== this._epoch) return;
+          if (status === 'connected') {
+            // status$ can re-emit 'connected' (ICE restarts); run the
+            // connect side-effects once per call.
+            if (everConnected) return;
+            everConnected = true;
+            // User pressed Hang up while the dial was still resolving:
+            // disconnect() already nulled this.roomSession, so bail via the
+            // captured closure reference instead of leaving the call live.
+            if (!this.inFlight) {
+              try { session.hangup(); } catch (e) { console.error(e); }
+              return;
+            }
+            this.logEvent('call_started');
+            this.isConnected = true;
+            this.startAutoHangupCountdown();
+            this.updateButtons();
+            const ph = this.videoContainer.querySelector('.placeholder');
+            if (ph) ph.style.display = 'none';
+            this._attachMediaElement(epoch);
+            this._attachPeerWatchdog(session, epoch);
+            this.buildDeviceRow();
+            this._boostInputVolume(session).catch(() => {});
+            this.onStateChange('live');
+          } else if (status === 'disconnected' || status === 'failed' || status === 'destroyed') {
+            this.handleDisconnect();
+          }
+        },
+        complete: () => { if (epoch === this._epoch) this.handleDisconnect(); },
+      }));
     } catch (err) {
       console.error(err);
       const micBlocked = err && (err.name === 'NotAllowedError'
@@ -272,6 +304,9 @@ class ShowcaseCall {
     this._clearWatchdogTimers();
     const wasConnected = this.isConnected;
     this.isConnected = false; this.inFlight = false; this.roomSession = null;
+    this._subs.forEach((s) => { try { s.unsubscribe(); } catch (e) { /* closed */ } });
+    this._subs = [];
+    this._localStream = null;
     // Release the client's websocket session so nothing token-scoped
     // lingers for the next experience page.
     if (this.client) {
@@ -294,18 +329,55 @@ class ShowcaseCall {
   }
 
   // The other half of the Voice-AI audio default (autoGainControl: false is
-  // in the dial options above). A flat +25% so a quiet laptop mic still lands
-  // in the ASR pipeline's range. The SDK documents 0-100, so a build that
-  // rejects 125 falls back to unity gain -- and neither attempt is allowed to
-  // reject, because a call running at the mic's own level is fine and a call
-  // that dies on a volume tweak is not. Fire-and-forget: nothing downstream
-  // waits on it. The hosted apps get the same treatment from _bridge.js.
-  async _boostInputVolume(session) {
-    if (!session || typeof session.setInputVolume !== 'function') return;
-    try { await session.setInputVolume({ volume: 125 }); }
+  // in the dial options): a flat +25% so a quiet laptop mic still lands in
+  // the ASR pipeline's range. The @signalwire/js rc bundles (rc.2, rc.5) have
+  // no setInputVolume, so today this is a guarded no-op; it takes effect on
+  // any build that adds it, and can never reject. Same as call-widget.js and
+  // the hosted apps' _bridge.js.
+  async _boostInputVolume(call) {
+    if (!call || typeof call.setInputVolume !== 'function') return;
+    try { await call.setInputVolume({ volume: 125 }); }
     catch (e) {
-      try { await session.setInputVolume({ volume: 100 }); } catch (e2) {}
+      try { await call.setInputVolume({ volume: 100 }); } catch (e2) {}
     }
+  }
+
+  // Resolve once the v4 client reports a live connection, or reject after
+  // timeoutMs. The constructor starts connecting on its own.
+  _waitForConnected(client, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      if (!client.isConnected$) { resolve(); return; }
+      let done = false;
+      let sub = null;
+      const finish = (fn) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        setTimeout(() => { try { if (sub) sub.unsubscribe(); } catch (e) {} }, 0);
+        fn();
+      };
+      const timer = setTimeout(() => finish(() => reject(new Error('Timed out waiting for SignalWire connection'))), timeoutMs);
+      sub = client.isConnected$.subscribe((up) => { if (up) finish(resolve); });
+    });
+  }
+
+  // Put the call's remote media in one element of our own inside the video
+  // container (the v4 rc SDK has no rootElement and never inserts one). A
+  // <video> when the demo shows video, else a hidden <audio>.
+  _showRemoteStream(stream, epoch) {
+    if (epoch !== this._epoch) return;
+    let el = this.videoContainer.querySelector('video.sw-remote, audio.sw-remote');
+    if (!el) {
+      el = document.createElement(this.video ? 'video' : 'audio');
+      el.className = 'sw-remote';
+      el.autoplay = true;
+      el.setAttribute('playsinline', '');
+      if (this.video) { el.style.width = '100%'; el.style.height = '100%'; el.style.objectFit = 'cover'; }
+      this.videoContainer.appendChild(el);
+    }
+    if (el.srcObject !== stream) el.srcObject = stream;
+    const p = el.play && el.play();
+    if (p && typeof p.catch === 'function') p.catch(() => { /* autoplay policy: user already clicked */ });
   }
 
   // ---- Device controls (mic/speaker/mute) --------------------------------
@@ -522,6 +594,16 @@ class ShowcaseCall {
   async switchMic(deviceId) {
     if (!deviceId) return;
     try {
+      // @signalwire/js v4 (rc line): the call's self participant re-applies
+      // its audio constraints, and the SDK swaps the sender's track itself
+      // when the browser refuses a deviceId change through applyConstraints.
+      const self = this.roomSession && this.roomSession.self;
+      if (self && typeof self.setAudioInputDeviceConstraints === 'function') {
+        const applied = await self.setAudioInputDeviceConstraints({ deviceId: { exact: deviceId } });
+        if (applied === false) throw new Error('audio constraints did not reach the call');
+        this._reapplyMuteState();
+        return;
+      }
       if (this.roomSession && typeof this.roomSession.updateMicrophone === 'function') {
         await this.roomSession.updateMicrophone({ deviceId: { exact: deviceId } });
         this._reapplyMuteState();
@@ -572,6 +654,10 @@ class ShowcaseCall {
   // muted at all, because the lookup jumped straight from roomSession
   // .localStream to the peer connection's senders.
   getLocalAudioTracks() {
+    if (this._localStream && typeof this._localStream.getAudioTracks === 'function') {
+      const tracks = this._localStream.getAudioTracks();
+      if (tracks.length) return tracks;
+    }
     if (this.roomSession && this.roomSession.localStream) {
       const tracks = this.roomSession.localStream.getAudioTracks();
       if (tracks.length) return tracks;

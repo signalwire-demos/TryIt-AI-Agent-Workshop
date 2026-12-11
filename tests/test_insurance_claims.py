@@ -757,3 +757,34 @@ def test_answer_endpoint_auth_and_validation(client, house, seen):
     assert answer_post(client, "junk", "safe", "yes").status_code == 400
     assert answer_post(client, handle, "safe", "").status_code == 400
     assert answer_post(client, handle, "nonsense", "yes").json()["ok"] is False
+
+
+# --- page: @signalwire/js rc line ---------------------------------------------
+
+def _claims_ui():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "web" / "apps" / "insurance_claims"
+    return (root / "index.html").read_text(), (root / "app.js").read_text()
+
+
+def test_page_loads_the_shared_rc_sdk_then_the_bridge():
+    html, _ = _claims_ui()
+    sdk = ('<script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" '
+           'integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" '
+           'crossorigin="anonymous"></script>')
+    bridge = '<script src="/apps/_bridge.js"></script>'
+    assert sdk in html and html.index(sdk) < html.index(bridge)
+    assert html.count("cdn.signalwire.com/@signalwire/") == 1
+    assert "@signalwire/client" not in html
+
+
+def test_page_dials_with_the_v4_api():
+    _, js = _claims_ui()
+    assert "new SW.SignalWire(new SW.StaticCredentialProvider({ token: tok.data.token }))" in js
+    assert "isConnected$" in js
+    assert "client.dial(tok.data.address, {" in js            # address first, options second
+    assert "autoGainControl: false" in js and "userVariables: {" in js
+    assert "rtc.status$.subscribe(" in js and "remoteStream$" in js
+    for old in ("SW.SignalWire({", "rootElement:", 'rtc.on("', "rtc.start()", "room.joined",
+                "room.left", "setInputVolume", "SAT_KEYS", "sessionStorage.removeItem"):
+        assert old not in js, old

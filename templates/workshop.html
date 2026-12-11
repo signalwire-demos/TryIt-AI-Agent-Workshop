@@ -5673,8 +5673,8 @@ function loadSignalWireSDK() {
     // Pinned: unpinned, this follows the newest build, so prod could change
     // under us with no deploy. Keep in step with SDK_URL in
     // web/call-widget.js.
-    s.src = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2/dist/browser.umd.js";
-    s.integrity = "sha384-Kk0/vddfAt7SIMj007zJKd7u+ceRUOI6CScDaw2Vf3kk6XYX06t7pCpRaSzOj+87";
+    s.src = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js";
+    s.integrity = "sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz";
     s.crossOrigin = "anonymous";
     s.onload = () => (window.SignalWire && window.SignalWire.SignalWire)
       ? resolve(window.SignalWire)

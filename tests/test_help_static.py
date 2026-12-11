@@ -71,7 +71,7 @@ def test_panel_endpoints_and_contract():
 def test_call_widget_endpoints_dial_and_pin():
     assert "/api/relay/config?route=" in CALL_JS and '"help-video"' in CALL_JS and '"help"' in CALL_JS
     assert "/api/support" not in CALL_JS and "call-token" not in CALL_JS
-    assert "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2" in CALL_JS
+    assert "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5" in CALL_JS
     assert "receiveVideo: isVideo" in CALL_JS and "negotiateVideo: isVideo" in CALL_JS
     assert 'var isVideo = mode === "video"' in CALL_JS
     assert "showcase_session_id: global.SHOWCASE_SESSION_ID" in CALL_JS
