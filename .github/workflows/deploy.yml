@@ -112,8 +112,11 @@ jobs:
           # would be wiped by every deploy, and with it the SWML password
           # already written into the house space's handlers.
           ssh dokku postgres:exists "$DB" 2>/dev/null || ssh dokku postgres:create "$DB"
+          # Links once, on the first deploy, before the app is running. Same
+          # call as the shared workflow; the flag-less form works on every
+          # plugin version.
           if ! ssh dokku postgres:linked "$DB" "$APP" 2>/dev/null; then
-            ssh dokku postgres:link --no-restart "$DB" "$APP"
+            ssh dokku postgres:link "$DB" "$APP"
           fi
           # One process, always: sessions and SSE streams live in memory.
           ssh dokku ps:scale --skip-deploy "$APP" web=1
