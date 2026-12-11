@@ -7,6 +7,7 @@ showcase has no Redis service). Method names and returned dict shapes match
 the original closely enough that experiences/cinebot/agent.py's tool
 handlers are unchanged.
 """
+import api_budget
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -46,6 +47,8 @@ class TMDBClient:
         else:
             query["api_key"] = self.api_key
 
+        if not api_budget.allow("tmdb"):
+            raise TMDBRequestError(f"TMDB request refused: {path} (hourly budget spent)")
         try:
             resp = requests.get(f"{self.base_url}{path}", params=query, headers=headers, timeout=10)
             resp.raise_for_status()

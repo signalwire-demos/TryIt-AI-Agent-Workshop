@@ -14,13 +14,13 @@ tryit is SignalWire's public demo portal. A visitor opens a link, picks a demo, 
 
 The repo began as "AI Agent Showcase" and still uses that name in places (the page title of `/experiences`, the `/health` payload, test names).
 
-## Keep TryIt-AI-Agent-Workshop private
+## This repo is public
 
-`signalwire-demos/TryIt-AI-Agent-Workshop` must stay **private**. It describes the house SignalWire space, the admin pages, how SWML basic-auth credentials are built into webhook URLs, and the internal QA tooling. None of that belongs in public.
+`signalwire-demos/TryIt-AI-Agent-Workshop` is public. Nothing in it may depend on staying hidden:
 
-- Do not change the visibility to public.
-- After creating the repo, and after any rename, open **Settings > General > Danger Zone** and confirm it says "private".
-- If a demo needs a public example, copy that demo into its own public repo in `signalwire-demos`.
+- No credentials in the repo, ever. Every secret comes from the environment (see [Hosting](#hosting-dokku)). `.env` is gitignored.
+- The agent routes' basic-auth credentials are not secret from visitors. The workshop shows them on each step card, and every handler written into a visitor's connected space carries them. Treat them as a speed bump against scanners, not as access control.
+- No internal tracker references (private issue numbers, ticket ids) in code, comments or commits.
 
 ## Which SignalWire space it runs on
 
@@ -221,6 +221,7 @@ E2E_PYTHON=../../.venv/bin/python npm test   # browser contract + visual tests
 | `RAPIDAPI_KEY` | Santa product photos. Built-in catalog without it | No |
 | `INSURANCE_SECRET`, `INSURANCE_KEY` | Insurance claims chat gateway | No |
 | `TOKEN_*`, `EVENTS_*`, `CHAT_*` | Rate limits and retention | No |
+| `API_BUDGET_<PROVIDER>_PER_HOUR` | Process-wide hourly cap on a paid API: `GOOGLE_MAPS` (300), `TMDB` (3000), `RAPIDAPI` (100), `TRESTLE` (60). Over the cap a demo behaves as if that API were down. Set on the host with `dokku config:set tryit ...`; the deploy leaves it alone | No |
 
 Generated secrets are stored in the `app_secrets` table and reused on restart. The admin login is printed to the log at boot when the password was generated.
 
@@ -245,7 +246,7 @@ tryit runs on the signalwire-demos Dokku host as the app `tryit`, deployed by `.
 | `TRYIT_SIGNALWIRE_PHONE_NUMBER` | `SIGNALWIRE_PHONE_NUMBER` | No |
 | `TRYIT_ADMIN_EMAIL`, `TRYIT_ADMIN_PASSWORD` | `/admin` login | Email yes to use `/admin`; password generated if unset |
 | `TRYIT_SWML_BASIC_AUTH_PASSWORD`, `TRYIT_POSTPROMPT_AUTH_PASSWORD`, `TRYIT_SIGNALWIRE_SWAIG_SECRET` | Webhook auth | No, generated and stored if unset |
-| `GOOGLE_MAPS_API_KEY`, `TMDB_API_KEY`, `RAPIDAPI_KEY` | Demo API keys | See [Environment variables](#environment-variables) |
+| `GOOGLE_MAPS_API_KEY`, `TMDB_API_KEY`, `RAPIDAPI_KEY`, `TRESTLE_API_KEY` (set as `HOUSECALL_TRESTLE_API_KEY`; used only with `HOUSECALL_TRESTLE_ENRICHMENT_ENABLED`) | Demo API keys | See [Environment variables](#environment-variables) |
 | `SIGMOND_SEARCH_URL`, `SIGMOND_SEARCH_USER`, `SIGMOND_SEARCH_PASSWORD` | Knowledge search | No |
 | `INSURANCE_SECRET`, `INSURANCE_KEY` | Claims chat gateway | No |
 

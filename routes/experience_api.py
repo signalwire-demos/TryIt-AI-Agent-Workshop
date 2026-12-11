@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException, Request
 
 router = APIRouter(prefix="/api/experiences")
@@ -95,15 +97,51 @@ def utility_outages():
     return get_all_outages()
 
 
+# The outage routes are open to anonymous visitors (the dashboard writes them),
+# so everything they store is validated here: the dashboard is shared by every
+# visitor, and a stored string is a stored script if it reaches innerHTML.
+_OUTAGE_STATUSES = {"active", "scheduled", "resolved"}
+
+
+def _outage_text(value, field: str, limit: int = 200):
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value) > limit:
+        raise HTTPException(400, f"{field} must be text of at most {limit} characters")
+    return value
+
+
+def _outage_time(value, field: str):
+    if value in (None, ""):
+        return None
+    try:
+        datetime.fromisoformat(str(value))
+    except ValueError:
+        raise HTTPException(400, f"{field} must be an ISO 8601 time") from None
+    return str(value)
+
+
+def _outage_count(value):
+    try:
+        count = int(value or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "affected_customers must be a number") from None
+    if not 0 <= count <= 10_000_000:
+        raise HTTPException(400, "affected_customers is out of range")
+    return count
+
+
 @router.post("/utility/api/outages")
 async def utility_create_outage(request: Request):
     from experiences.utility.mock_utility import create_outage
     body = await request.json()
     return create_outage(
-        zone=body.get("zone"),
-        description=body.get("description"),
-        affected_customers=body.get("affected_customers", 0),
-        estimated_restoration=body.get("estimated_restoration"),
+        zone=_outage_text(body.get("zone"), "zone"),
+        description=_outage_text(body.get("description"), "description", 1000),
+        affected_customers=_outage_count(body.get("affected_customers", 0)),
+        # Free text: the dashboard asks for things like "2 hours".
+        estimated_restoration=_outage_text(body.get("estimated_restoration"),
+                                           "estimated_restoration", 100),
     )
 
 
@@ -111,11 +149,17 @@ async def utility_create_outage(request: Request):
 async def utility_update_outage(outage_id: int, request: Request):
     from experiences.utility.mock_utility import update_outage
     body = await request.json()
+    status = body.get("status")
+    if status is not None and status not in _OUTAGE_STATUSES:
+        raise HTTPException(400, "status must be one of: "
+                            + ", ".join(sorted(_OUTAGE_STATUSES)))
     return update_outage(
         outage_id,
-        status=body.get("status"),
-        estimated_restoration=body.get("estimated_restoration"),
-        resolved_at=body.get("resolved_at"),
+        status=status,
+        # Free text: the dashboard asks for things like "2 hours".
+        estimated_restoration=_outage_text(body.get("estimated_restoration"),
+                                           "estimated_restoration", 100),
+        resolved_at=_outage_time(body.get("resolved_at"), "resolved_at"),
     )
 
 

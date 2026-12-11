@@ -6,6 +6,7 @@ Showcase port: Trestle runs only when HOUSECALL_TRESTLE_ENRICHMENT_ENABLED is
 set, and only for real phone callers (see agent._per_call_config).
 """
 
+import api_budget
 import logging
 import requests
 
@@ -63,6 +64,8 @@ def trestle_reverse_phone(phone):
     params = {"phone": clean_phone}
     headers = {"x-api-key": config.TRESTLE_API_KEY}
 
+    if not api_budget.allow("trestle"):
+        return None
     try:
         resp = requests.get(url, params=params, headers=headers, timeout=10)
         resp.raise_for_status()
@@ -148,6 +151,8 @@ def geocode_address(address):
         "key": config.GOOGLE_MAPS_API_KEY,
     }
 
+    if not api_budget.allow("google_maps"):
+        return None
     try:
         resp = requests.get(url, params=params, timeout=10)
         resp.raise_for_status()

@@ -1,6 +1,6 @@
 name: Deploy
 
-# Ships tryit to Dokku as the app `tryit`.
+# Ships tryit to Dokku as the app `tryit`, from the branch pushed.
 #
 # - The app name is not the repo name (Dokku app names are lowercase), so this
 #   cannot use the org's shared reusable workflow, which derives the app from
@@ -16,9 +16,13 @@ name: Deploy
 #   demo handlers at its own APP_URL on the next page load, so two live copies
 #   would keep taking the demos off each other.
 
+# Deploys from gh-migrate while the Replit copy still serves main. Switch this
+# to main when gh-migrate merges. Manual runs (workflow_dispatch) only appear
+# in the Actions tab once this file is on the default branch; until then, push
+# to gh-migrate to deploy.
 on:
   push:
-    branches: [main]
+    branches: [gh-migrate]
   workflow_dispatch:
 
 permissions:
@@ -133,6 +137,7 @@ jobs:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          HOUSECALL_TRESTLE_API_KEY: ${{ secrets.TRESTLE_API_KEY }}
           SIGMOND_SEARCH_URL: ${{ secrets.SIGMOND_SEARCH_URL }}
           SIGMOND_SEARCH_USER: ${{ secrets.SIGMOND_SEARCH_USER }}
           SIGMOND_SEARCH_PASSWORD: ${{ secrets.SIGMOND_SEARCH_PASSWORD }}
@@ -161,7 +166,7 @@ jobs:
 
           for k in ADMIN_EMAIL ADMIN_PASSWORD SWML_BASIC_AUTH_PASSWORD \
                    POSTPROMPT_AUTH_PASSWORD SIGNALWIRE_SWAIG_SECRET \
-                   GOOGLE_MAPS_API_KEY TMDB_API_KEY RAPIDAPI_KEY \
+                   GOOGLE_MAPS_API_KEY TMDB_API_KEY RAPIDAPI_KEY HOUSECALL_TRESTLE_API_KEY \
                    SIGMOND_SEARCH_URL SIGMOND_SEARCH_USER SIGMOND_SEARCH_PASSWORD \
                    INSURANCE_SECRET INSURANCE_KEY; do
             if [[ -n "${!k}" ]]; then args+=("${k}=${!k}"); else unset_keys+=("$k"); fi
@@ -183,6 +188,7 @@ jobs:
         run: |
           # Push through the `dokku` ssh alias: the deploy key is bound to it.
           git remote add dokku "dokku:${APP}"
+          # Whatever branch triggered this, Dokku builds what lands on its main.
           out=$(git push dokku "HEAD:refs/heads/main" --force 2>&1) || {
             echo "$out"; exit 1;
           }

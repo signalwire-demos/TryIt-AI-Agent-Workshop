@@ -287,8 +287,8 @@ async function loadOverviewOutages() {
         <tr>
           <td><strong>${esc(o.zone)}</strong></td>
           <td>${esc(o.description)}</td>
-          <td><span class="badge badge-${o.status}">${o.status}</span></td>
-          <td class="mono">${o.affected_customers}</td>
+          <td><span class="badge badge-${statusClass(o.status)}">${esc(o.status)}</span></td>
+          <td class="mono">${esc(o.affected_customers)}</td>
           <td class="mono">${formatTime(o.estimated_restoration)}</td>
         </tr>
       `).join('')}</tbody>
@@ -453,16 +453,16 @@ async function loadOutages() {
       grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No active outages</div>';
     } else {
       grid.innerHTML = active.map(o => `
-        <div class="outage-card ${o.status}">
+        <div class="outage-card ${statusClass(o.status)}">
           <div class="outage-header">
             <span class="outage-zone">${esc(o.zone)}</span>
-            <span class="badge badge-${o.status}">${o.status}</span>
+            <span class="badge badge-${statusClass(o.status)}">${esc(o.status)}</span>
           </div>
           <div class="outage-desc">${esc(o.description)}</div>
           <div class="outage-meta">
             <div class="outage-meta-row">
               <span class="label">Affected</span>
-              <span class="value">${o.affected_customers} customers</span>
+              <span class="value">${esc(o.affected_customers)} customers</span>
             </div>
             <div class="outage-meta-row">
               <span class="label">Reported</span>
@@ -484,8 +484,8 @@ async function loadOutages() {
         <td class="mono">${o.outage_id}</td>
         <td><strong>${esc(o.zone)}</strong></td>
         <td>${esc(o.description)}</td>
-        <td><span class="badge badge-${o.status}">${o.status}</span></td>
-        <td class="mono">${o.affected_customers}</td>
+        <td><span class="badge badge-${statusClass(o.status)}">${esc(o.status)}</span></td>
+        <td class="mono">${esc(o.affected_customers)}</td>
         <td class="mono">${formatTime(o.reported_at)}</td>
         <td class="mono">${formatTime(o.estimated_restoration)}</td>
         <td>${o.status === 'active'
@@ -594,6 +594,11 @@ async function loadPayments() {
 
 // ── Helpers ─────────────────────────────────────────────
 
+// Status doubles as a CSS class; anything outside a plain slug is dropped.
+function statusClass(s) {
+  return /^[a-z_]+$/.test(String(s || '')) ? s : '';
+}
+
 function esc(s) {
   if (s == null) return '';
   const div = document.createElement('div');
@@ -612,7 +617,7 @@ function formatTime(ts) {
   if (!ts) return '—';
   try {
     const d = new Date(ts);
-    if (isNaN(d.getTime())) return ts;
+    if (isNaN(d.getTime())) return esc(ts);
     const now = new Date();
     const diffMs = now - d;
     const diffH = Math.round(diffMs / 3600000);
@@ -630,6 +635,6 @@ function formatTime(ts) {
     }
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch (e) {
-    return ts;
+    return esc(ts);
   }
 }

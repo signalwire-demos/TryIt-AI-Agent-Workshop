@@ -5,6 +5,7 @@ behavior follow upstream, so the demo is fully hostable without a
 RAPIDAPI_KEY. Upstream's 2026-11-17 child-safety changes (no contact details,
 stay on gifts, misuse hang-up, abuse-check post prompt) are ported; see
 docs/upstream_ports.json."""
+import api_budget
 import html
 import logging
 import os
@@ -405,7 +406,7 @@ themselves, their home, or their family.""")
         """Search Amazon products using RapidAPI. Falls back to mock
         products (no external call) whenever RAPIDAPI_KEY is unset, so
         this demo is hostable with zero external configuration."""
-        if not self.rapidapi_key:
+        if not self.rapidapi_key or not api_budget.allow("rapidapi"):
             return self._get_mock_products(query)
 
         # Both of these use the RAPIDAPI_HOST setting read in __init__

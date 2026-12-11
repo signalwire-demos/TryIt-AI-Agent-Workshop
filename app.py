@@ -75,10 +75,15 @@ def create_server(settings: Settings | None = None) -> AgentServer:
     # Must precede AgentServer/agent construction: the SDK reads
     # SWML_BASIC_AUTH_* from os.environ when each agent is built, and would
     # otherwise invent a per-process password that dies with the process.
-    app_secrets.materialize(settings)
+    origin = app_secrets.materialize(settings)
     creds = app_secrets.admin_credentials(settings)
-    if creds:
+    # Only on the boot that generated it: logging the stored password on every
+    # restart would leave it in every log retention window.
+    if creds and origin.get("admin_password") == "generated":
         log.warning("Admin login (auto-provisioned, stored): %s / %s", *creds)
+    elif creds:
+        log.info("Admin login for %s is the stored, auto-provisioned password; "
+                 "set ADMIN_PASSWORD to choose one.", creds[0])
 
     # The house space is what makes the demos zero-friction: every inbound
     # browser call falls back to it, so a visitor never has to bring

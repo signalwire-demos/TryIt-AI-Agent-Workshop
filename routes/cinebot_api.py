@@ -55,7 +55,7 @@ async def trailer_hold(request: Request,
     try:
         # timeout MUST be a string on the REST command: an int is accepted
         # and then fails asynchronously with calling_error 400 "timeout
-        # error", and the agent is never held (cloud-product#21163).
+        # error", and the agent is never held.
         provision.client_for(creds).calling.ai_hold(call_id, timeout=str(seconds))
     except Exception as e:
         logger.warning("cinebot trailer hold failed for %s: %s", call_id, type(e).__name__)
