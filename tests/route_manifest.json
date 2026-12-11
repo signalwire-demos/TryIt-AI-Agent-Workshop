@@ -6,6 +6,7 @@
   "bobbys",
   "cabby",
   "cinebot",
+  "coffee_shop",
   "complete",
   "complete-outbound",
   "complete-video",
@@ -343,6 +344,58 @@
    "POST"
   ],
   "/agents/cinebot/swaig/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/ai_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/ai_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/check_for_input": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/check_for_input/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/debug": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/debug/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/debug_events": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/debug_events/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/post_prompt": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/post_prompt/": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/swaig": [
+   "GET",
+   "POST"
+  ],
+  "/agents/coffee_shop/swaig/": [
    "GET",
    "POST"
   ],
@@ -1527,6 +1580,9 @@
    "GET"
   ],
   "/api/experiences/cabby/api/phone": [
+   "GET"
+  ],
+  "/api/experiences/coffee_shop/state": [
    "GET"
   ],
   "/api/experiences/ginos/menu": [

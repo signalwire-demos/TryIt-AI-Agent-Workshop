@@ -27,6 +27,7 @@ const CONNECT = {
   bobbys: '#connect-btn',
   cabby: '#call-btn',
   cinebot: '#connectBtn',
+  coffee_shop: '#connectBtn',
   ginos: '#connectBtn',
   guacamole: '#connectBtn',
   // Start opens the age / parental-consent gate; the call dials only after

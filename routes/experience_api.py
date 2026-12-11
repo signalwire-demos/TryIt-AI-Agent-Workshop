@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 router = APIRouter(prefix="/api/experiences")
 
@@ -21,6 +21,16 @@ def ginos_menu():
     # app.py served (see docs/signalwire-demos/ginospizza/app.py).
     from experiences.ginos.menu import get_full_menu
     return {"menu": get_full_menu()}
+
+
+@router.get("/coffee_shop/state")
+def coffee_shop_state(call_id: str = Query("", max_length=128)):
+    # Upstream coffee-shop's /api/state, same shape (see
+    # experiences/coffee_shop/agent.py:state_payload). The order is scoped to
+    # the call id asked for and never to "whatever was touched last", so one
+    # visitor cannot see another's ticket.
+    from experiences.coffee_shop.agent import state_payload
+    return state_payload(call_id)
 
 
 def _mask_phone(phone):

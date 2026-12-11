@@ -83,6 +83,17 @@
         "94797588c43451d6c84454150ef138ca1adb1c96": "ported 2026-12-11: every hosted app moved to @signalwire/js 4.0.0-rc.5 at once (pinned with SRI via docs/browser_sdk.json, kept current by scripts/cdn_drift.py)."
       }
     },
+    "coffee_shop": {
+      "repo": "https://github.com/signalwire-demos/coffee-shop",
+      "reviewed_sha": "4ec9916022f85c30f47cdef30b3c45ab4a64479f",
+      "paths": {
+        "app.py": "experiences/coffee_shop/agent.py",
+        "catalog.py": "experiences/coffee_shop/catalog.py",
+        "state.py": "experiences/coffee_shop/state.py",
+        "web": "web/apps/coffee_shop"
+      },
+      "notes": "Ported 2026-12-11 from upstream 4ec9916. catalog.py verbatim (OFF_MENU table, confident-match downgrade, donation tiers). state.py: per-call order state keyed by call id, TTL 4h + MAX_CALLS 1000 eviction kept; tryit logs tool lines via logging instead of print() and also evicts dedup entries of evicted calls. app.py: prompt and all seven tools kept (get_name, get_menu, add_to_order, remove_from_order, donate, review_order, place_order); tools registered with @self.tool on ShowcaseAgentMixin instead of class-level @AgentBase.tool (the mixin's instrumentation wrapper breaks the class decorator's typed dispatch); record_call_start in on_swml_request; post-prompt goes to tryit's shared sink, so upstream's on_summary anomaly printout is not ported. donate() unchanged: validates a $10/$20/$30 tier and adds a line to the in-memory ticket; there is no pay verb, gateway or card capture upstream or here. Declined: /get_token + swml_webhooks handler registration (replaced by /api/token/coffee_shop), /api/catalog (unused by the page), cache-control middleware, SWML_PROXY_URL_BASE/APP_URL fallback, signing-key/port plumbing. /api/state is served at /api/experiences/coffee_shop/state and never returns the shared local-test bucket. web/: shared v4 contract (StaticCredentialProvider, dial(address, options), status$ lifecycle, own <audio> element, AGC off, call.self.mute), no ?v= cache-busters, GitHub/SDK/docs footer links and build hash dropped, agent strings escaped before innerHTML."
+    },
     "bobbys": {
       "repo": "https://github.com/signalwire-demos/bobbystable",
       "reviewed_sha": "02338aad8b98dac8ec0bfb961063c3affa41b610",

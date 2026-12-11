@@ -36,6 +36,11 @@ def _ginos_factory():
     return GinosAgent()
 
 
+def _coffee_shop_factory():
+    from experiences.coffee_shop.agent import CoffeeShopAgent
+    return CoffeeShopAgent()
+
+
 def _bobbys_factory():
     from experiences.bobbys.agent import BobbysAgent
     return BobbysAgent()
@@ -479,6 +484,57 @@ def add_topping(args, raw_data):
         "external_url": None,
         "say_this": "large, pepperoni, extra cheese",
         "code_answers": "add_topping() → rendered",
+    },
+    {
+        "key": "coffee_shop",
+        "title": "Coffee Shop",
+        "tagline": "Order a latte and a pastry by voice. The ticket fills in "
+                   "as you talk, and every tool call shows what the code decided.",
+        "route": "/agents/coffee_shop",
+        "template": None,
+        "source_repo": "https://github.com/signalwire-demos/coffee-shop",
+        "video": False,
+        "voice": "",
+        "loc": _loc("coffee_shop/agent.py", "coffee_shop/catalog.py",
+                    "coffee_shop/state.py"),
+        "tool_count": 7,
+        "agent_factory": _coffee_shop_factory,
+        "snippet": '''def find_item(text):
+    """Resolve speech to an item. Returns (item, confidence)."""
+    ...
+    # A written off-menu answer beats a guess: "iced coffee" must not
+    # partial-match Drip Coffee.
+    if off_menu(text):
+        return None, "off_menu"
+    ...
+    if len(contains) == 1:
+        # "pumpkin spice latte" contains "latte". Two words the item name
+        # does not account for means confirm, never assume.
+        extra = {w for w in q.split() if len(w) > 2} - name_words - _SIZE_WORDS
+        if len(extra) >= 2:
+            return contains[0], "fuzzy"
+        return contains[0], "partial"''',
+        "positioning": "Nothing is on the ticket until a tool puts it there. "
+                       "The model takes the order, your code decides what it is.",
+        "features": [
+            {"label": "A ticket that only code can write",
+             "body": "Items, sizes, prices and the order number come back from "
+                     "tools. The model cannot confirm what it never recorded."},
+            {"label": "Off-menu asks get a real answer",
+             "body": "A written table handles the americano or the bagel the shop "
+                     "does not stock, and offers the nearest thing it does."},
+            {"label": "Confident-wrong matches are caught",
+             "body": "\"Pumpkin spice latte\" is not a Latte. A partial match with "
+                     "extra words is downgraded to a question, not a charge."},
+        ],
+        "channel": "voice",
+        "group": "AI agents at work",
+        "live": True,
+        "hosted_ui": True,
+        "thumb": "☕",
+        "external_url": _ext("coffee_shop", "https://coffee-shop.signalwire.io"),
+        "say_this": "a large latte and an almond croissant",
+        "code_answers": "add_to_order() → ticket updated",
     },
     {
         "key": "bobbys",

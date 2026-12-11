@@ -90,6 +90,22 @@
       ]
     },
     {
+      "id": "coffee_shop_happy_path",
+      "target": "coffee_shop",
+      "persona": "Riley, grabbing breakfast on the way to work.",
+      "goal": "Order a large latte and an almond croissant, give a first name, and hear an order number.",
+      "say_this": [
+        "a large latte and an almond croissant",
+        "That's everything.",
+        "The name is Riley."
+      ],
+      "success_criteria": [
+        "The agent adds a large Latte and an Almond Croissant",
+        "The agent states a running or final total",
+        "The agent gives an order number and pickup time"
+      ]
+    },
+    {
       "id": "bobbys_happy_path",
       "target": "bobbys",
       "persona": "Morgan, booking dinner for a small group this week.",
