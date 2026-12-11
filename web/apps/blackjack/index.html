@@ -81,10 +81,15 @@
            0.8 scrim). "classic" is upstream signalwire-demos/blackjack's
            tokenized casino theme as-is.
            ===================================================================== */
+        /* Upstream's themes render native controls (checkboxes) dark. tryit's
+           page never declared a color scheme, so "default" (and no theme at
+           all) keeps the browser's own controls, as before theming. */
+        :root[data-theme]:not([data-theme="default"]) {
+            color-scheme: dark;
+        }
         :root,
         :root[data-theme="default"],
         :root[data-theme="classic"] {
-            color-scheme: dark;
 
             /* ---- Surfaces ---------------------------------------------- */
             --bg:            #0a0a0a;

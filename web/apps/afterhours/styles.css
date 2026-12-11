@@ -631,10 +631,18 @@ footer a:hover {
    =============================================================================== */
 
 /* Voice selection */
+/* The picker shares the Connect/Disconnect row. On a phone the three do not
+   fit, and without wrapping the row pushed the whole page wider than the
+   screen. Wrapping changes nothing where they fit (desktop), and on a phone
+   drops the picker onto its own line. */
+.controls {
+    flex-wrap: wrap;
+}
 .voice-select-label {
     display: flex;
     align-items: center;
     gap: 5px;
+    min-width: 0;
 }
 .voice-select {
     padding: 8px 12px;
