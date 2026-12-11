@@ -137,3 +137,13 @@ def test_an_unreadable_database_leaves_every_demo_on(client, monkeypatch):
     demo_toggles.invalidate()
     assert demo_toggles.disabled_keys() == frozenset()
     assert "guacamole" in _nav_keys(client)
+
+
+def test_the_fleet_page_loads_the_script_that_saves_the_switch(client):
+    """The switches are plain checkboxes; without admin.js a flip only moves
+    on screen and never reaches the server (shipped that way once)."""
+    from pathlib import Path
+    page = client.get("/admin/fleet", auth=AUTH).text
+    assert '<script src="/static/admin.js' in page
+    js = (Path(__file__).resolve().parent.parent / "web" / "admin.js").read_text()
+    assert ".adm-demo-toggle" in js and "/admin/fleet/toggle" in js
