@@ -102,13 +102,15 @@ def get_token(experience: str, request: Request,
     from swx import provision
     from experiences import registry as expreg
     entry = expreg.get(experience)
+    from experiences.demo_toggles import is_off
     if (not entry or entry.get("hidden") or not entry.get("live")
-            or entry.get("provisionable") is False):
+            or entry.get("provisionable") is False or is_off(experience)):
         # Hidden agents (like the sidecar's AI buyer) are bridged server-side
         # by SWML connect and are never directly dialable by visitors.
         # provisionable=False means never mintable at all: pathfinder runs two
         # machines on one call, so a visitor leg would be a third party in the
         # middle of it (POST /api/pathfinder/run starts those instead).
+        # A demo an admin switched off on the Fleet page answers the same way.
         raise HTTPException(status_code=503, detail="Experience not available yet")
     settings = request.app.state.settings
 

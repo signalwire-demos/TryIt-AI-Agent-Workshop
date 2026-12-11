@@ -397,8 +397,9 @@ def cabby_phone():
 @router.get("/{key}/config")
 def experience_config(key: str, request: Request):
     from experiences.registry import get
+    from experiences.demo_toggles import is_off
     entry = get(key)
-    if not entry or entry.get("hidden"):
+    if not entry or entry.get("hidden") or is_off(key):
         raise HTTPException(status_code=404, detail="No such experience")
     # Public config; no PSTN number on the anonymous portal, so phone stays None.
     return {"phone_number": None, "company_name": entry["title"]}

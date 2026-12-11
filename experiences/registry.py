@@ -1463,8 +1463,11 @@ def rail_groups() -> list[dict]:
     Groups with no members are omitted. Order within a group follows
     EXPERIENCES order, except concierge is pinned first in its group.
     Entries flagged `hidden` (internal-only agents like sidecar_customer)
-    never appear here or in the overview index."""
-    visible = [e for e in EXPERIENCES if not e.get("hidden")]
+    never appear here or in the overview index, and neither do demos an
+    admin has switched off on the Fleet page (experiences/demo_toggles.py)."""
+    from experiences.demo_toggles import disabled_keys
+    off = disabled_keys()
+    visible = [e for e in EXPERIENCES if not e.get("hidden") and e["key"] not in off]
     out = []
     for gname in RAIL_GROUP_ORDER:
         items = [e for e in visible if e.get("group") == gname]

@@ -3,7 +3,7 @@ import logging
 import traceback
 from pathlib import Path
 
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from signalwire import AgentServer
@@ -116,6 +116,21 @@ def create_server(settings: Settings | None = None) -> AgentServer:
     # SAMEORIGIN keeps clickjacking protection but lets our own shell frame us.
     @server.app.middleware("http")
     async def allow_same_origin_framing(request, call_next):
+        # A hosted app an admin switched off on the Fleet page: its document
+        # 404s like an unknown demo. Only the page itself -- its assets keep
+        # serving, so a tab already open does not break mid-call.
+        path = request.url.path
+        if path.startswith("/apps/"):
+            parts = path.split("/")
+            if len(parts) <= 4 and parts[3:] in ([], [""], ["index.html"]):
+                from experiences.demo_toggles import is_off
+                if is_off(parts[2]):
+                    response = HTMLResponse(
+                        "<!doctype html><title>Demo unavailable</title>"
+                        "<p>This demo is switched off right now.</p>",
+                        status_code=404)
+                    response.headers["Cache-Control"] = "no-cache"
+                    return response
         response = await call_next(request)
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         # Hosted app documents carry Last-Modified but no Cache-Control, so

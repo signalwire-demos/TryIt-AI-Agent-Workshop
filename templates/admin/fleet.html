@@ -1,15 +1,16 @@
 {% extends "admin/_layout.html" %}
 {% set page_title = "Fleet" %}
-{% set page_note = "Every registered experience and how much use it actually gets." %}
+{% set page_note = "Every registered experience and how much use it actually gets. Switch a demo off to take it out of the menu and stop new calls to it; calls already in progress finish normally." %}
 
 {% block panel %}
+<p id="adm-toggle-status" class="adm-sub adm-dim" role="status" aria-live="polite"></p>
 <div class="adm-grid">
   {% for r in rows %}
   {% set health = None %}
   {% if last_validation %}
     {% for res in last_validation.results %}{% if res.key == r.key %}{% set health = res %}{% endif %}{% endfor %}
   {% endif %}
-  <article class="adm-tile{% if health and not health.ok %} is-bad{% endif %}{% if not r.call_count %} is-cold{% endif %}">
+  <article class="adm-tile{% if health and not health.ok %} is-bad{% endif %}{% if not r.call_count %} is-cold{% endif %}{% if not r.enabled %} is-off{% endif %}">
     <div class="adm-tile-top">
       <b>{{ r.title }}</b>
       {% if health %}
@@ -20,6 +21,13 @@
     <div class="adm-mono adm-dim adm-tile-meta">
       {{ r.key }} · {{ r.channel|upper }}
     </div>
+    <label class="adm-switch">
+      <input type="checkbox" class="adm-demo-toggle" data-key="{{ r.key }}"
+             {% if r.enabled %}checked{% endif %}
+             aria-label="Show {{ r.title }} to visitors">
+      <span class="adm-switch-track" aria-hidden="true"></span>
+      <span class="adm-switch-label">{{ "On" if r.enabled else "Off" }}</span>
+    </label>
     <div class="adm-tile-bar">
       <div class="adm-tile-fill"
            style="width: {{ ((r.call_count / busiest) * 100)|round|int if busiest else 0 }}%"></div>

@@ -85,8 +85,10 @@ def experiences_home(request: Request):
     import sessions
     _sid, rec = sessions.current_session(request)
     provision_ok = request.app.state.settings.stable_public_host
+    from experiences.demo_toggles import disabled_keys
+    off = disabled_keys()
     external_frames = {e["key"]: e["external_url"] for e in EXPERIENCES
-                        if e.get("external_frame")}
+                        if e.get("external_frame") and e["key"] not in off}
     return request.app.state.templates.TemplateResponse(
         request, "shell.html",
         {"session_id": request.state.session_id,
@@ -100,8 +102,9 @@ def experiences_home(request: Request):
 @router.get("/experiences/{key}")
 def experience_page(key: str, request: Request):
     from experiences.registry import get
+    from experiences.demo_toggles import is_off
     entry = get(key)
-    if not entry or entry.get("hidden"):
+    if not entry or entry.get("hidden") or is_off(key):
         raise HTTPException(status_code=404, detail="No such experience")
     if entry.get("hosted_ui"):
         return RedirectResponse("/apps/" + key + "/")
@@ -116,8 +119,9 @@ def experience_page(key: str, request: Request):
 @router.get("/experiences/{key}/partial")
 def experience_partial(key: str, request: Request):
     from experiences.registry import get
+    from experiences.demo_toggles import is_off
     entry = get(key)
-    if not entry or entry.get("hidden"):
+    if not entry or entry.get("hidden") or is_off(key):
         raise HTTPException(status_code=404, detail="No such experience")
     if entry.get("hosted_ui"):
         return RedirectResponse("/apps/" + key + "/")

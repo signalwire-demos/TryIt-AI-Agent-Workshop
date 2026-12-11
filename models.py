@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, DateTime, Integer, String, Text)
+from sqlalchemy import (JSON, Boolean, DateTime, Integer, String, Text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -138,3 +138,16 @@ class ChessGame(Base):
     voice_moves: Mapped[int] = mapped_column(Integer, default=0)
     click_moves: Mapped[int] = mapped_column(Integer, default=0)
     engine_moves: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class DemoSetting(Base):
+    """An admin's on/off switch for one demo (the Fleet page's toggles).
+
+    Only rows for demos an admin has touched exist; a demo with no row is on.
+    Kept in the database rather than the environment so a demo can be pulled
+    mid-event without a redeploy, and so the choice survives the next one.
+    """
+    __tablename__ = "demo_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
