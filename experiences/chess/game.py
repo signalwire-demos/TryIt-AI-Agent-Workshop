@@ -109,6 +109,40 @@ def coach_note(fen_before, played_uci):
 
 
 # ── spoken-move resolution (upstream c36cd07) ────────────────────────────────
+# Speech recognition writes squares many ways: "d4", "d 4", "dee four",
+# "delta 4", "d-four". Fold every file-word + rank-word pair into "d4" before
+# matching, so "pawn to d four" means what "pawn to d4" means. Only a pair is
+# rewritten: a lone "a" or "be" stays an ordinary word.
+_FILE_WORDS = {
+    "a": "a", "ay": "a", "alpha": "a", "alfa": "a",
+    "b": "b", "bee": "b", "be": "b", "bravo": "b",
+    "c": "c", "cee": "c", "see": "c", "sea": "c", "charlie": "c",
+    "d": "d", "dee": "d", "delta": "d",
+    "e": "e", "ee": "e", "echo": "e",
+    "f": "f", "ef": "f", "eff": "f", "foxtrot": "f",
+    "g": "g", "gee": "g", "golf": "g",
+    "h": "h", "aitch": "h", "hotel": "h",
+}
+_RANK_WORDS = {
+    "1": "1", "one": "1", "won": "1",
+    "2": "2", "two": "2",
+    "3": "3", "three": "3",
+    "4": "4", "four": "4", "for": "4", "fore": "4",
+    "5": "5", "five": "5",
+    "6": "6", "six": "6",
+    "7": "7", "seven": "7",
+    "8": "8", "eight": "8", "ate": "8",
+}
+_SPOKEN_SQUARE_RE = re.compile(
+    r"\b(" + "|".join(sorted(_FILE_WORDS, key=len, reverse=True)) + r")\s*[-.]?\s*("
+    + "|".join(sorted(_RANK_WORDS, key=len, reverse=True)) + r")\b")
+
+
+def fold_spoken_squares(text):
+    """'pawn to dee four' -> 'pawn to d4' (lower-case text in, same out)."""
+    return _SPOKEN_SQUARE_RE.sub(lambda m: _FILE_WORDS[m.group(1)] + _RANK_WORDS[m.group(2)], text)
+
+
 _SQUARE_RE = re.compile(r"\b([a-h])\s?([1-8])\b")
 _CAPTURE_RE = re.compile(r"\b(takes?|taking|took|captures?|capturing|x)\b")
 _PIECE_RE = re.compile(r"\b(pawn|knight|bishop|rook|queen|king)\b")
@@ -133,6 +167,7 @@ def resolve_spoken(board, text):
     phrase that still fits two moves is returned as a list so we can ask
     instead of refusing. Returns (move, alternatives)."""
     t = " " + re.sub(r"[^a-z0-9=\s']", " ", str(text).lower()) + " "
+    t = fold_spoken_squares(t)
     t = re.sub(r"\b(king|queen)'?s\b(?=\s+\w)", " ", t)   # "king's pawn" names a file
 
     promo, promo_span = None, (-1, -1)
@@ -169,8 +204,12 @@ def resolve_spoken(board, text):
         return None, []
     origin = next((s for s in squares if s != dest), None)
     # "e takes d5": a bare file before the verb is the pawn that captures.
+    # "the e pawn takes d5": a file before "pawn" names it too. A bare "a"
+    # is the article ("a pawn to d4"), so the a-file needs "the/my/your".
     fm = (re.search(r"\b([a-h])\s+(?:takes?|captures?|x)\b", t)
-          or re.search(r"\b(?:pawn|knight|bishop|rook|queen|king)\s+([a-h])\b", t))
+          or re.search(r"\b(?:pawn|knight|bishop|rook|queen|king)\s+([a-h])\b", t)
+          or re.search(r"\b(?:the|my|your)\s+([a-h])\s*-?\s*pawn\b", t)
+          or re.search(r"\b([b-h])\s*-?\s*pawn\b", t))
     origin_file = chess.FILE_NAMES.index(fm.group(1)) if fm else None
     rm = re.search(r"\b(?:pawn|knight|bishop|rook|queen|king)\s+([1-8])\b", t)
     origin_rank = int(rm.group(1)) - 1 if rm else None
@@ -204,6 +243,38 @@ def resolve_spoken(board, text):
     return None, cands
 
 
+def explain_illegal(board, text):
+    """For a move that was understood but is not legal, what the named piece
+    can actually do: 'the pawn on e3 can move to e4' beats a list of every
+    legal move. Returns a sentence, or None when the words name no piece of
+    the side to move."""
+    t = fold_spoken_squares(" " + re.sub(r"[^a-z0-9=\s']", " ", str(text).lower()) + " ")
+    pm = re.fullmatch(r"\s*p\s*([a-h][1-8])?\s*x?\s*([a-h][1-8])\s*", t)
+    if pm:                                       # "pe3d4" / "pd4" squashed forms
+        t = f" pawn {pm.group(1) or ''} to {pm.group(2)} "
+    squares = [chess.parse_square(m.group(1) + m.group(2)) for m in _SQUARE_RE.finditer(t)]
+    named = [PIECE_WORD[m.group(1)] for m in _PIECE_RE.finditer(t)]
+    mover = named[0] if named else None
+    own = [s for s in squares if (p := board.piece_at(s)) and p.color == board.turn]
+    if own:
+        sq = own[0]
+        piece = chess.piece_name(board.piece_type_at(sq))
+        dests = sorted({chess.square_name(m.to_square) for m in board.legal_moves if m.from_square == sq})
+        if not dests:
+            return f"The {piece} on {chess.square_name(sq)} has no legal moves right now."
+        return f"The {piece} on {chess.square_name(sq)} can move to {', '.join(dests)}."
+    if mover is not None and squares:
+        dest = squares[-1]
+        movers = sorted({chess.square_name(m.from_square) for m in board.legal_moves
+                         if board.piece_type_at(m.from_square) == mover})
+        piece = chess.piece_name(mover)
+        if not movers:
+            return f"None of your {piece}s can move right now."
+        return (f"No {piece} can reach {chess.square_name(dest)} right now; "
+                f"the {piece}s that can move are on {', '.join(movers)}.")
+    return None
+
+
 def parse_move(board, text):
     """Accept UCI (e2e4/e7e8q), SAN (Nf3, exd5, O-O), or spoken English.
 
@@ -229,6 +300,31 @@ def parse_move(board, text):
             return mv, []
     except Exception:
         pass
+    # An explicit pawn letter, which SAN omits but people and models write:
+    # "Pd4", "pd4", "P-d4", "Pxd5", "Pe3xd4", "pe3d4".
+    pm = re.fullmatch(r"[pP]\s*-?\s*([a-h][1-8])?\s*[-x]?\s*([a-h][1-8])\s*(=?\s*[qrbnQRBN])?[+#!?]*", t)
+    if pm:
+        frm, to = pm.group(1), pm.group(2)
+        promo = (pm.group(3) or "").replace("=", "").strip().lower()
+        try:
+            if frm:
+                mv = chess.Move.from_uci(frm + to + promo)
+                if mv in board.legal_moves:
+                    return mv, []
+            else:
+                cands = [m for m in board.legal_moves
+                         if m.to_square == chess.parse_square(to)
+                         and board.piece_type_at(m.from_square) == chess.PAWN
+                         and (not promo or m.promotion == chess.Piece.from_symbol(promo).piece_type)
+                         and (not ("x" in t.lower()) or board.is_capture(m))]
+                if len(cands) > 1 and len({(m.from_square, m.to_square) for m in cands}) == 1:
+                    cands = [m for m in cands if m.promotion in (None, chess.QUEEN)]
+                if len(cands) == 1:
+                    return cands[0], []
+                if cands:
+                    return None, cands
+        except ValueError:
+            pass
     # SAN, including the lower-cased piece letter a model often emits ("nf3").
     squashed = t.replace(" ", "")
     cands = [t, squashed, t.replace("takes", "x").replace(" ", "")]
@@ -388,10 +484,13 @@ def do_player_then_engine(st, move_text, source="voice"):
     if move is None and alts:
         opts = ", ".join(spoken_move(board.san(m)) for m in alts[:4])
         return False, (f"'{move_text}' fits more than one move here: {opts}. Ask the player "
-                       "which one they mean - do not pick for them."), board_payload(st, board)
+                       "which one they mean - do not pick for them, and do not start a new game."), board_payload(st, board)
     if move is None:
+        why = explain_illegal(board, move_text)
         sample = ", ".join(board.san(m) for m in list(board.legal_moves)[:10])
-        return False, f"'{move_text}' isn't a legal move here. Legal options include: {sample}.", board_payload(st, board)
+        return False, (f"'{move_text}' isn't a legal move here. " + (why + " " if why else "")
+                       + f"Legal options include: {sample}. The board is unchanged: tell the "
+                       "player, and ask for a different move. Do not start a new game."), board_payload(st, board)
 
     # Work out the engine's reply on a copy first: if the engine fails, nothing
     # is applied and the player simply tries again.

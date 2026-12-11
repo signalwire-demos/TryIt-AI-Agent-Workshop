@@ -304,7 +304,10 @@ class ChessAgent(ShowcaseAgentMixin, AgentBase):
 
         @self.tool(
             name="new_game",
-            description="Start a brand new game of chess.",
+            description=("Start a brand new game of chess. ONLY when the player explicitly asks "
+                         "to start over or play a new game. Never after a move was illegal, "
+                         "misheard or ambiguous: that wipes the board they are playing. Ask "
+                         "them to repeat or choose a move instead."),
             parameters={
                 "type": "object",
                 "properties": {

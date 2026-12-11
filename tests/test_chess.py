@@ -694,3 +694,73 @@ def test_agent_keeps_no_server_side_voice_store():
     src = (ROOT / "experiences" / "chess" / "agent.py").read_text()
     for marker in ("_selected_voice", "set_selected_voice", "_record_audio", "sqlite"):
         assert marker not in src, marker
+
+
+# -- Side-by-side pawns and the many ways a square gets said ------------------
+# Reported live: with pawns on d3 and e3, "pawn d4" came back illegal. The
+# model passes the player's words on as SAN with an explicit pawn letter
+# ("Pd4"), which plain SAN parsing rejects, and speech recognition writes
+# squares as "d four", "dee four" or "delta 4".
+
+import chess as _chess
+from experiences.chess.game import parse_move as _resolve_move, explain_illegal as _why_illegal
+
+_D3E3 = "rnbqkbnr/pppp1ppp/8/4p3/8/3PP3/PPP2PPP/RNBQKBNR w KQkq - 0 3"
+_TAKE_D4 = "rnbqkb1r/pppppppp/8/8/3n4/2PPP3/PP3PPP/RNBQKBNR w KQkq - 1 4"   # c3/e3 can both take
+
+
+@pytest.mark.parametrize("said", [
+    "pawn d4", "Pawn D4.", "pawn to d4", "Pd4", "pd4", "P d4", "P-d4", "Pd3d4", "d3d4",
+    "pawn d 4", "pawn d four", "pawn to d four", "pawn dee four", "pawn to delta 4",
+    "pawn d for", "d four", "the d pawn to d4", "a pawn to d4", "push the pawn to d4",
+])
+def test_pawn_to_d4_with_a_neighbour_on_e3(said):
+    board = _chess.Board(_D3E3)
+    move, alts = _resolve_move(board, said)
+    assert move is not None and board.san(move) == "d4", (said, alts)
+
+
+@pytest.mark.parametrize("said,expected", [
+    ("c takes d4", "cxd4"), ("pawn e3 takes d4", "exd4"), ("exd4", "exd4"),
+    ("the e pawn takes d4", "exd4"), ("my e-pawn takes d4", "exd4"), ("c pawn takes d4", "cxd4"),
+])
+def test_naming_the_pawn_picks_the_capture(said, expected):
+    board = _chess.Board(_TAKE_D4)
+    move, _ = _resolve_move(board, said)
+    assert move is not None and board.san(move) == expected
+
+
+@pytest.mark.parametrize("said", ["pawn takes d4", "Pxd4", "pawn d4"])
+def test_two_pawns_that_can_take_is_a_question_not_a_guess(said):
+    board = _chess.Board(_TAKE_D4)
+    move, alts = _resolve_move(board, said)
+    assert move is None and {board.san(m) for m in alts} == {"cxd4", "exd4"}
+
+
+def test_an_understood_illegal_move_says_what_the_piece_can_do():
+    board = _chess.Board(_D3E3)
+    for said in ("pawn e3 to d4", "Pe3d4", "pe3d4"):
+        move, alts = _resolve_move(board, said)
+        assert move is None and not alts
+        assert _why_illegal(board, said) == "The pawn on e3 can move to e4."
+    assert "knights that can move are on b1, g1" in _why_illegal(board, "knight to d4")
+
+
+def test_lone_letter_words_stay_words():
+    """Only a file-word + rank-word pair becomes a square: the article "a" and
+    the verb "be" must not turn into squares on their own."""
+    from experiences.chess.game import fold_spoken_squares
+    assert fold_spoken_squares(" be a good pawn ") == " be a good pawn "
+    assert fold_spoken_squares(" pawn to dee four ") == " pawn to d4 "
+    assert fold_spoken_squares(" knight to foxtrot 3 ") == " knight to f3 "
+
+
+def test_a_rejected_move_never_invites_a_new_game():
+    """Live report: after an illegal move the board reset. The model reached
+    for new_game to 'recover'; both the tool and the rejection now say no."""
+    import inspect
+    from experiences.chess import agent as chess_agent
+    src = inspect.getsource(chess_agent)
+    assert "Never after a move was illegal" in src
+    board_text = inspect.getsource(__import__("experiences.chess.game", fromlist=["x"]))
+    assert "Do not start a new game." in board_text and "do not start a new game." in board_text
