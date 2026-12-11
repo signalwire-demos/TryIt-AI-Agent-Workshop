@@ -254,6 +254,8 @@ The house-space names carry a `TRYIT_` prefix because the org's `SIGNALWIRE_*` s
 
 **House credentials follow the domain.** The app repoints the house space's demo handlers at its own `APP_URL` when visitors load pages. So the deploy hands over house credentials only when `tryit.signalwire.com` resolves to the Dokku host. Before that the app runs on `tryit.signalwire.io` with house demos off, so it cannot take the demos away from the copy serving the canonical domain.
 
+To test house demos before the domain moves, set the repo variable `TRYIT_HOUSE_DEMOS=on` and redeploy. While it is on, this copy and the one on `tryit.signalwire.com` take the house handlers from each other whenever either serves a page, so calls go to whichever served last. Delete the variable and redeploy to turn it off; the next page load on the other copy takes the handlers back.
+
 Rules:
 
 - Run exactly one process. Never scale `web` above 1 and never add workers. Sessions, rate limits, connected-space credentials and SSE streams are in memory.

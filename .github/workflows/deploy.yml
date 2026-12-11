@@ -83,6 +83,11 @@ jobs:
         env:
           DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
           BASE_DOMAIN: ${{ vars.BASE_DOMAIN || 'signalwire.io' }}
+          # Repo variable. `on` hands over house credentials before the
+          # canonical domain moves, to test house demos here. While it is on,
+          # this copy and the one on the canonical domain take the house
+          # handlers from each other on page loads. Delete it to revert.
+          HOUSE_DEMOS: ${{ vars.TRYIT_HOUSE_DEMOS }}
         run: |
           # The canonical domain is live here only when DNS says so. Compare
           # addresses, not names: DOKKU_HOST may be a hostname or an IP.
@@ -101,7 +106,14 @@ jobs:
               echo "DOMAIN=${APP}.${BASE_DOMAIN}"
               echo "DOMAINS=${APP}.${BASE_DOMAIN}"
             } >> "$GITHUB_ENV"
-            echo "::notice::$CANONICAL_DOMAIN does not point here yet: deploying to ${APP}.${BASE_DOMAIN} with house demos off"
+            echo "::notice::$CANONICAL_DOMAIN does not point here yet: deploying to ${APP}.${BASE_DOMAIN}"
+          fi
+          if [[ "$LIVE" == "true" || "$HOUSE_DEMOS" == "on" ]]; then
+            echo "HOUSE=true" >> "$GITHUB_ENV"
+            [[ "$LIVE" == "true" ]] || echo "::warning::TRYIT_HOUSE_DEMOS=on: house demos ON before the domain move; the house handlers will follow whichever copy served a page last"
+          else
+            echo "HOUSE=false" >> "$GITHUB_ENV"
+            echo "house demos off"
           fi
 
       - name: Create the app and its database
@@ -150,9 +162,9 @@ jobs:
           args=("APP_URL=https://${DOMAIN}")
           unset_keys=(SIGNALWIRE_SIGNING_KEY SWML_PROXY_URL_BASE)
 
-          if [[ "$LIVE" == "true" ]]; then
+          if [[ "$HOUSE" == "true" ]]; then
             for k in HOUSE_SPACE HOUSE_PROJECT HOUSE_TOKEN; do
-              [[ -n "${!k}" ]] || { echo "::error::$CANONICAL_DOMAIN points here but TRYIT_SIGNALWIRE_* secrets are missing"; exit 1; }
+              [[ -n "${!k}" ]] || { echo "::error::house demos are on but TRYIT_SIGNALWIRE_* secrets are missing"; exit 1; }
             done
             args+=("SIGNALWIRE_SPACE_NAME=${HOUSE_SPACE}"
                    "SIGNALWIRE_PROJECT_ID=${HOUSE_PROJECT}"
@@ -217,7 +229,7 @@ jobs:
             sleep 5
           done
           [[ "${code:-}" == "200" ]] || { echo "::error::/health never returned 200"; exit 1; }
-          echo "::notice::https://${DOMAIN} is live (house demos: ${LIVE})"
+          echo "::notice::https://${DOMAIN} is live (house demos: ${HOUSE})"
 
       - name: Tell Slack
         if: always()
@@ -238,8 +250,12 @@ jobs:
           else
             colour=danger; title="❌ ${APP} deploy ${STATUS}"
           fi
-          if [[ "${LIVE:-false}" == "true" ]]; then house="on"; space="$SPACE_NAME"; project="$PROJECT_ID"
-          else house="off (${CANONICAL_DOMAIN} not pointed here)"; space="none"; project="none"; fi
+          if [[ "${HOUSE:-false}" == "true" ]]; then
+            house="on"; space="$SPACE_NAME"; project="$PROJECT_ID"
+            [[ "${LIVE:-false}" == "true" ]] || house="on (test: before the domain move)"
+          else
+            house="off"; space="none"; project="none"
+          fi
           payload=$(jq -n \
             --arg colour "$colour" --arg title "$title" \
             --arg url "https://${DOMAIN:-${APP}.signalwire.io}" --arg house "$house" \
