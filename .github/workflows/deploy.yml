@@ -130,8 +130,8 @@ jobs:
           if ! ssh dokku postgres:linked "$DB" "$APP" 2>/dev/null; then
             ssh dokku postgres:link "$DB" "$APP"
           fi
-          # One process, always: sessions and SSE streams live in memory.
-          ssh dokku ps:scale --skip-deploy "$APP" web=1
+          # One web process, always (sessions and SSE streams live in memory),
+          # is pinned by app.json's formation; Dokku refuses ps:scale then.
 
       - name: Set config
         env:
