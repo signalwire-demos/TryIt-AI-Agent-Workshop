@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from experiences.housecall import config as hc_config
+from experiences.housecall import hc_config
 from experiences.housecall import state_store
 from experiences.housecall.agent import caller_identity, is_phone_number
 from experiences.registry import get

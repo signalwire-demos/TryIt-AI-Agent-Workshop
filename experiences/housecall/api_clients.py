@@ -10,7 +10,7 @@ import api_budget
 import logging
 import requests
 
-from . import config
+from . import hc_config as config
 
 logger = logging.getLogger(__name__)
 

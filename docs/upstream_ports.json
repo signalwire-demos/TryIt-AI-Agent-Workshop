@@ -278,7 +278,7 @@
         "state_store.py": "experiences/housecall/state_store.py",
         "mock_property_api.py": "experiences/housecall/mock_property_api.py",
         "api_clients.py": "experiences/housecall/api_clients.py",
-        "config.py": "experiences/housecall/config.py",
+        "config.py": "experiences/housecall/hc_config.py",
         "web/sounds": "web/housecall"
       },
       "notes": "Ported 2026-10-09 at 80bf3a7. Intentionally not ported: web/index.html, the admin dashboard (its /api/leads, /api/appointments and /api/call-log listed every caller's name and email unauthenticated), the standalone AgentServer, call recording, the pinned ai_model, the stderr SWML dump and per-call JSON files. Browser callers are keyed by showcase session; transfer/SMS are env-gated (HOUSECALL_AGENT_PHONE / HOUSECALL_SIGNALWIRE_PHONE_NUMBER). Upstream changes to web/index.html or the dashboard endpoints can be accounted_for without porting."

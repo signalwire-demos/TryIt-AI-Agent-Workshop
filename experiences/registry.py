@@ -213,7 +213,7 @@ def recommend_demos(args, raw_data):
         "video": False,
         "voice": "",
         "loc": _loc("sidecar/agent.py"),
-        "tool_count": 7,
+        "tool_count": 8,
         "agent_factory": _sidecar_factory,
         "snippet": '''@self.tool(
     name="lookup_competitor",
@@ -678,7 +678,7 @@ def hit(args, raw_data):
         "video": True,
         "voice": "",
         "loc": _loc("santa/agent.py"),
-        "tool_count": 3,
+        "tool_count": 4,
         "agent_factory": _santa_factory,
         "snippet": "",
         "positioning": "A seasonal video avatar with real API integrations behind it.",
