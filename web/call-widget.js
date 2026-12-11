@@ -25,7 +25,9 @@
   // a bug report came from. rc.2 is the build the remote-video and mute
   // handling was verified against on a live call; moving the pin needs fresh
   // live verification, not just a green suite.
-  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2";
+  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2/dist/browser.umd.js";
+  // Subresource integrity: the browser refuses the file if its bytes change.
+  var SDK_SRI = "sha384-Kk0/vddfAt7SIMj007zJKd7u+ceRUOI6CScDaw2Vf3kk6XYX06t7pCpRaSzOj+87";
   var sdkPromise = null;
 
   // Load SignalWire's Browser SDK (v4 UMD) from their official CDN, exactly
@@ -39,6 +41,8 @@
     sdkPromise = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = SDK_URL;
+      s.integrity = SDK_SRI;
+      s.crossOrigin = "anonymous";
       s.onload = function () {
         if (global.SignalWire && global.SignalWire.SignalWire) resolve(global.SignalWire);
         else reject(new Error("SignalWire SDK loaded but SignalWire.SignalWire is missing"));

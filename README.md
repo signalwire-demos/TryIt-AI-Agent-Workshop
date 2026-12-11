@@ -284,7 +284,7 @@ Workflows in `.github/workflows/`:
 | `deploy.yml` | push to `main`, manual | Deploys to Dokku (see [Hosting](#hosting-dokku)) | `DOKKU_HOST`, `DOKKU_SSH_PRIVATE_KEY` (org), the secrets above |
 | `ci.yml` | push, PR | JS and shell syntax checks, pytest in 3 shards | none |
 | `e2e.yml` | push, PR | Playwright contract and visual tests | none |
-| `nightly.yml` | daily 07:23 UTC | Upstream drift check (below) | `SLACK_WEBHOOK_URL` (optional) |
+| `nightly.yml` | daily 07:23 UTC | Upstream drift check (below), and CDN script drift: every pinned browser library vs npm `latest` (`scripts/cdn_drift.py`, report only) | `SLACK_WEBHOOK_URL` (optional) |
 | `sdk-canary.yml` | Mondays | Runs pytest on the newest `signalwire-sdk`. Opens an issue on failure | none |
 | `qa-converse.yml` | Mondays | AI conversation QA | `ANTHROPIC_API_KEY` |
 | `live-qa.yml` | manual | Live calls against the deployment | `TRYIT_BASE_URL`, `TRYIT_ADMIN_EMAIL`, `TRYIT_ADMIN_PASSWORD` (the same login the deploy gives the app) |

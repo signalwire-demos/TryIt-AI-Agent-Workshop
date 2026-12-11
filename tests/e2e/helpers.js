@@ -76,6 +76,18 @@ async function sandbox(page) {
           });
         }
       }
+      // The pages pin every CDN script with an integrity hash, and this
+      // sandbox swaps the SDK for FAKE_SDK, whose hash cannot match. Strip the
+      // hashes from what the test browser is served (HTML attributes and the
+      // loaders' SDK_SRI literals); production files keep them.
+      const type = route.request().resourceType();
+      if (type === 'document' || type === 'script') {
+        const resp = await route.fetch();
+        const body = (await resp.text())
+          .replace(/\s+integrity="sha384-[A-Za-z0-9+/=]+"/g, '')
+          .replace(/"sha384-[A-Za-z0-9+/=]+"/g, '""');
+        return route.fulfill({ response: resp, body });
+      }
       return route.continue();
     }
     if (u.protocol === 'data:' || u.protocol === 'blob:') return route.continue();

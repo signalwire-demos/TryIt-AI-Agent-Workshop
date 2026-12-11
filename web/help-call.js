@@ -33,7 +33,9 @@
   "use strict";
 
   // Pinned: moving it needs a live call, and a green test suite alone is not enough.
-  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2";
+  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2/dist/browser.umd.js";
+  // Subresource integrity: the browser refuses the file if its bytes change.
+  var SDK_SRI = "sha384-Kk0/vddfAt7SIMj007zJKd7u+ceRUOI6CScDaw2Vf3kk6XYX06t7pCpRaSzOj+87";
   var AUTO_HANGUP_MS = 10 * 60 * 1000;
   var DIAL_RETRY_DELAY_MS = 1500;
   var SDK_RETRY_DELAY_MS = 1000;
@@ -53,6 +55,8 @@
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = SDK_URL;
+      s.integrity = SDK_SRI;
+      s.crossOrigin = "anonymous";
       s.onload = function () {
         if (global.SignalWire && global.SignalWire.SignalWire) resolve(global.SignalWire);
         else { s.remove(); reject(new Error("SignalWire SDK loaded but is missing SignalWire.SignalWire")); }

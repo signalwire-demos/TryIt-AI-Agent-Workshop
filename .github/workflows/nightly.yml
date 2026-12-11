@@ -24,6 +24,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Are the browser libraries the pages pin (with integrity hashes) behind
+  # npm? Report only: a new release never reaches visitors on its own, and
+  # upgrading means a new version + hash and a test call. scripts/cdn_drift.py.
+  cdn-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check CDN script drift
+        env:
+          # Optional secret; unset expands to "" and the script skips Slack.
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          set +e
+          python scripts/cdn_drift.py --slack-webhook "$SLACK_WEBHOOK_URL" | tee report.txt
+          code=${PIPESTATUS[0]}
+          {
+            echo "### CDN scripts vs npm"
+            echo '```'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # 1 = something behind, 2 = the registry could not be checked.
+          exit "$code"
+
   # Are our ports of signalwire-demos repos behind upstream? Blackjack's
   # 720p clips and cinebot's missing fixes were both upstream fixes we never
   # noticed. See scripts/upstream_drift.py and docs/upstream_ports.json.

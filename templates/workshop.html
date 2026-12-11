@@ -2708,7 +2708,7 @@ window.SHOWCASE_SWML = {app_url: {{ swml_app_url | tojson }}, auth_user: {{ swml
 <script src="/static/call-widget.js?v={{ asset_v }}"></script>
 <script src="/static/corner-resize.js?v={{ asset_v }}"></script>
 <script src="/static/workshop/live-wire.js?v=poll1"></script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>
 <script>
 // fontFamily is the fix for the state-flow chart's clipped labels ("greetir",
 // "wrap_u", "disambiguate_destin"). Mermaid measures each label to size its
@@ -2731,7 +2731,7 @@ if (window.mermaid) mermaid.initialize({
 <script src="/static/workshop/state-flow.js?v={{ asset_v }}"></script>
 <script src="/static/workshop/metrics.js?v={{ asset_v }}"></script>
 <script src="/static/workshop/timeline.js?v={{ asset_v }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
 <script src="/static/workshop/charts.js?v={{ asset_v }}"></script>
 
 <script>
@@ -5673,7 +5673,9 @@ function loadSignalWireSDK() {
     // Pinned: unpinned, this follows the newest build, so prod could change
     // under us with no deploy. Keep in step with SDK_URL in
     // web/call-widget.js.
-    s.src = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2";
+    s.src = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2/dist/browser.umd.js";
+    s.integrity = "sha384-Kk0/vddfAt7SIMj007zJKd7u+ceRUOI6CScDaw2Vf3kk6XYX06t7pCpRaSzOj+87";
+    s.crossOrigin = "anonymous";
     s.onload = () => (window.SignalWire && window.SignalWire.SignalWire)
       ? resolve(window.SignalWire)
       : reject(new Error("SignalWire SDK loaded but SignalWire.SignalWire is missing"));
