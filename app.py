@@ -109,7 +109,7 @@ def create_server(settings: Settings | None = None) -> AgentServer:
     server = AgentServer(host=HOST, port=settings.port)
 
     # AgentServer's built-in security middleware stamps X-Frame-Options: DENY
-    # on every response (hardcoded, no config knob, still so in signalwire-sdk 3.7.6),
+    # on every response (hardcoded, no config knob, still so in signalwire-sdk 3.18.2),
     # which makes the gallery shell's same-origin iframes of hosted apps
     # (/apps/bobbys/ etc.) fail with "refused to connect". Registering after
     # theirs makes this middleware outermost, so it rewrites the header last:

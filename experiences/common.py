@@ -15,7 +15,7 @@ def _allow_platform_native_tools() -> None:
 
     signalwire-sdk 3.4+ rejects a step whose set_functions() names a function
     that is neither a registered SWAIG tool nor in its reserved native set,
-    and that set (3.5.1-3.7.6: next_step, change_context, gather_submit) omits
+    and that set (3.5.1-3.18.2: next_step, change_context, gather_submit) omits
     get_visual_input, which the platform provides when enable_vision is on.
     The workshop finale's "vision" step whitelists it, so on 3.5.1 the video
     route dropped its prompt and failed to render at all. Registering a fake
