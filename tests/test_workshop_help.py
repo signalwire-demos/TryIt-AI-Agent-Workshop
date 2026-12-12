@@ -257,7 +257,7 @@ def test_chat_reply_events_and_config_url(upstream):
     assert url.hostname == "showcase.example.com" and url.username == "signalwire"
     assert url.path == "/agents/workshop/help"
     q = parse_qs(url.query)
-    sid = upstream["client"].cookies.get("sw_session")
+    sid = upstream["client"].cookies.get("__Host-sw_session")
     assert q == {"channel": ["chat"], "step": ["staging-tools"], "hs": [params["id"][5:]]}
     assert sid not in params["config_url"]
     assert params["conversation_timeout"] == 900
@@ -275,7 +275,7 @@ def test_no_step_means_no_step_in_url_or_note(upstream):
 def test_conversation_id_comes_from_the_session_not_the_body(upstream):
     c = upstream["client"]
     r = post(c, message="a", id="help-evil", conversation_id="evil", sid="evil")
-    sid = c.cookies.get("sw_session")
+    sid = c.cookies.get("__Host-sw_session")
     assert sid and r.status_code == 200
     post(c, message="b")
     ids = [x["params"]["id"] for x in upstream["calls"]]
@@ -287,10 +287,10 @@ def test_conversation_id_comes_from_the_session_not_the_body(upstream):
 def test_forged_or_malformed_cookie_never_reaches_a_conversation(upstream):
     c = upstream["client"]
     c.cookies.clear()
-    c.cookies.set("sw_session", "f" * 43)  # well-formed but not a session this server issued
+    c.cookies.set("__Host-sw_session", "f" * 43)  # well-formed but not a session this server issued
     post(c, message="a")
     c.cookies.clear()
-    c.cookies.set("sw_session", "bad value/../x")
+    c.cookies.set("__Host-sw_session", "bad value/../x")
     post(c, message="b")
     forged, malformed = [x["params"]["id"] for x in upstream["calls"]]
     assert "f" * 43 not in forged and "bad value" not in malformed
@@ -422,7 +422,7 @@ def test_history_strips_notes_and_next_lines_and_drops_system_entries(upstream):
         ("user", "hi"), ("assistant", "Hello."), ("user", "Next: keep me")]
     assert 1.7e9 < body[0]["timestamp"] < 2.1e9
     from routes.help_api import _public_id
-    assert upstream["calls"][0]["params"]["id"] == "help-" + _public_id(c.cookies.get("sw_session"))
+    assert upstream["calls"][0]["params"]["id"] == "help-" + _public_id(c.cookies.get("__Host-sw_session"))
 
 
 def test_history_empty_when_not_found_and_without_creds(upstream, client):

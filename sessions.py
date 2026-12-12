@@ -6,7 +6,11 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request
 
-COOKIE = "sw_session"
+# The __Host- prefix makes browsers refuse this cookie unless it is Secure,
+# Path=/ and carries no Domain. So a sibling *.signalwire.io site (every other
+# demo shares the parent domain) cannot plant a session id here and wait for a
+# visitor to connect their Space into it.
+COOKIE = "__Host-sw_session"
 
 log = logging.getLogger(__name__)
 
@@ -51,9 +55,44 @@ class SessionStore:
 STORE = SessionStore()
 
 
+_WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+def foreign_origin(request: Request) -> bool:
+    """True when a browser says this request came from another origin.
+
+    SameSite=Lax does not stop a sibling *.signalwire.io page: browsers count
+    every subdomain of the parent as the same site, so its requests carry the
+    visitor's cookie. The Origin header is what tells them apart. A request
+    with no Origin is not a cross-origin browser request (browsers send one on
+    every cross-origin write), so server-to-server callers are unaffected.
+    "null" (sandboxed frames, file: pages) is foreign.
+    """
+    origin = request.headers.get("origin")
+    if origin is None:
+        return False
+    from urllib.parse import urlsplit
+    netloc = urlsplit(origin).netloc.lower()
+    own = {(request.headers.get("host") or "").lower()}
+    # The canonical APP_URL counts as ours too: during a domain move the page
+    # can be served on one name while the app is configured under the other.
+    app_url = getattr(getattr(request.app.state, "settings", None), "app_url", "") or ""
+    if app_url:
+        own.add(urlsplit(app_url).netloc.lower())
+    return netloc not in own
+
+
 def attach(app):
     @app.middleware("http")
     async def _session_cookie(request: Request, call_next):
+        # Every /api/ write acts on the caller's session, and a connected
+        # session acts with the visitor's own SignalWire credentials. Refuse
+        # writes another origin's page sends with that cookie attached.
+        if (request.method in _WRITE_METHODS and request.url.path.startswith("/api/")
+                and foreign_origin(request)):
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=403,
+                                content={"detail": "cross-origin request refused"})
         sid = request.cookies.get(COOKIE)
         is_new = not sid or STORE.get(sid) is None
         if is_new:

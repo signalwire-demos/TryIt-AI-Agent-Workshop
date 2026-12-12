@@ -267,7 +267,7 @@ def test_callme_dials_visitor_from_their_wizard_number(client, monkeypatch):
     # seed the wizard number the setup flow would have stored, on THIS
     # client's session (STORE is a module singleton shared across tests)
     import sessions as sessions_mod
-    rec = sessions_mod.STORE.ensure(client.cookies["sw_session"])
+    rec = sessions_mod.STORE.ensure(client.cookies["__Host-sw_session"])
     rec["setup"] = {"phone_number": "+15205550000", "route": "/hello"}
     r = client.post("/api/workshop/callme", json={"phone": "+15551234567"})
     assert r.status_code == 200, r.text
@@ -307,7 +307,7 @@ def test_anonymous_relay_handler_is_session_scoped(client, monkeypatch):
     _house(client)
     calls = _patch_handler_layer(monkeypatch)
     assert client.get("/api/relay/config?route=hello").status_code == 200
-    sid = client.cookies["sw_session"]
+    sid = client.cookies["__Host-sw_session"]
     assert calls["name"] == f"showcase-workshop-hello-{sid[:8]}"
     assert f"sid={sid}" in calls["target_url"]
 

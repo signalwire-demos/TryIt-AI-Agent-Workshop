@@ -8,7 +8,7 @@ def test_post_event(client):
     r = client.post("/api/events", json={
         "event_type": "call_started", "experience": "concierge", "data": {"x": 1}})
     assert r.status_code == 200
-    sid = client.cookies.get("sw_session")
+    sid = client.cookies.get("__Host-sw_session")
     s = dbmod.SessionLocal()
     try:
         ev = s.query(EngagementEvent).filter_by(event_type="call_started").one()

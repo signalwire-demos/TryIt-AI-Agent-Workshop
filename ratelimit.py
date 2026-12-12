@@ -1,6 +1,6 @@
 """Sliding-window rate limiting keyed on values the client cannot reset.
 
-The per-session token quota alone is bypassable: the sw_session cookie is
+The per-session token quota alone is bypassable: the session cookie is
 attacker-supplied, so a client that discards cookies gets a fresh session
 (and fresh quota) on every request. These windows key on client IP and on
 the whole process, so quota survives cookie resets. In-memory by design:

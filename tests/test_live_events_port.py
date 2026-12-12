@@ -186,7 +186,7 @@ def test_live_events_poll_endpoint_session_scoped(client):
     same public-field reduction and session scoping as the stream."""
     from workshop import live_events
 
-    sid = client.get("/").cookies.get("sw_session") or client.cookies.get("sw_session")
+    sid = client.get("/").cookies.get("__Host-sw_session") or client.cookies.get("__Host-sw_session")
     live_events.BUS.emit("swaig", "function:get_weather",
                          {"function": "get_weather", "arguments": '{"city": "Oslo"}',
                           "result": "Cold."}, session_id=sid)

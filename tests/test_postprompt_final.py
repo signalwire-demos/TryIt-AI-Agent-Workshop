@@ -38,11 +38,11 @@ def test_postprompt_final_scoped_to_this_session(client):
 
 
 def test_postprompt_final_ready_after_finale_call(client):
-    sid = client.cookies.get("sw_session")
+    sid = client.cookies.get("__Host-sw_session")
     if not sid:
         # Cookie is set on first response; make one to establish it.
         client.get("/api/workshop/status")
-        sid = client.cookies.get("sw_session")
+        sid = client.cookies.get("__Host-sw_session")
 
     agent = client.app.state.workshop_agents["complete"]
     swml_auth = agent.get_basic_auth_credentials()
@@ -75,10 +75,10 @@ def test_postprompt_final_ready_after_finale_call(client):
 def test_postprompt_final_not_ready_when_post_prompt_data_missing(client):
     """A Call row can exist (call-start recorded it) before the post-prompt
     webhook lands; the finale button must stay disabled until then."""
-    sid = client.cookies.get("sw_session")
+    sid = client.cookies.get("__Host-sw_session")
     if not sid:
         client.get("/api/workshop/status")
-        sid = client.cookies.get("sw_session")
+        sid = client.cookies.get("__Host-sw_session")
 
     agent = client.app.state.workshop_agents["complete"]
     swml_auth = agent.get_basic_auth_credentials()
