@@ -175,7 +175,7 @@
     },
     "santa": {
       "repo": "https://github.com/signalwire-demos/santa",
-      "reviewed_sha": "decac5e8ab730e277c8a97403b472e1064a8b64c",
+      "reviewed_sha": "858fbba0c7c7ebec1d29121c76a4cf94b68f96f3",
       "paths": {
         "app.py": "experiences/santa/agent.py",
         "web": "web/apps/santa",
@@ -195,9 +195,11 @@
         "d35b7442dc8121125111c3b2d3a615e54a4d3d96": "ported: santa_idle.mp4 and santa_talking.mp4 replaced with the 960x540 faststart re-encodes (byte-identical to upstream), agent URLs carry ?v=2. santa_idle2.mp4 is not used here.",
         "2fd97e2e3d8dde0752eb4a0eb15f94f722214e68": "ported: selectable gift cards send DTMF via call.sendDigits on the rc.5 client.",
         "bb1aa2767527feaeae9a9b8768142fc353d882f9": "not applicable to the file (web/simple-client.html was never ported), but its intent is ported: our app.js now dials video:false + negotiateVideo:true (recvonly), so no camera prompt.",
-        "bc40219fca7246725ea3895261652ffc2fd42b9c": "not applicable: web/simple-client.html was never ported; app.js is on rc.5 (2026-12-11)."
+        "bc40219fca7246725ea3895261652ffc2fd42b9c": "not applicable: web/simple-client.html was never ported; app.js is on rc.5 (2026-12-11).",
+        "18b98075e2f0a725730d5a7faf5290604466c3a4": "partly ported: the santa.signalwire.me -> .io URL fix (one JSON-LD url in web/apps/santa/index.html; our copy never had the og/twitter tags). Not ported: .dokku/config.yml custom_domains, which is upstream's own deploy.",
+        "bb1706c47335ce43c21eab2b2cde5bf7bd1cc904": "ported: search_gifts fillers, 20 s timeout with one retry (the retry is charged to api_budget), scan every result instead of the first 10, 'source': live|mock on the gifts_found event, and logs that say why the built-in catalog was served. The source is returned with the products, not kept on the agent as upstream does, because one agent here serves every visitor. Already here: unpriced items are dropped. Kept: a 200 with nothing in the price window falls back to the built-in catalog instead of upstream's 'trouble reaching my workshop' reply."
       },
-      "notes": "Browser code re-ported 2026-12-11 from upstream bc40219 (rc.5): COPPA age/consent gate before the mic opens, no camera (video:false, receiveVideo:true), avatar from call.remoteStream$, gift-card DTMF, misuse hang-up. Agent and web app are local copies, so tracked; also links out to santa.signalwire.io."
+      "notes": "Browser code re-ported 2026-12-11 from upstream bc40219 (rc.5): COPPA age/consent gate before the mic opens, no camera (video:false, receiveVideo:true), avatar from call.remoteStream$, gift-card DTMF, misuse hang-up. Agent and web app are local copies, so tracked; also links out to santa.signalwire.io. 2026-12-17: reviewed through 858fbba (upstream PRs #5 and #6); gift-search fix ported, domain fix ported where it applies."
     },
     "pathfinder": {
       "repo": "https://github.com/signalwire-demos/pathfinder",

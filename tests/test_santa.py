@@ -5,6 +5,7 @@ back to a built-in catalog when RAPIDAPI_KEY is unset, so the demo runs with
 no external key. It is served as a hosted_ui app (its real UI in an iframe)
 and dials BYO via /api/token/santa.
 """
+import re
 from pathlib import Path
 
 WEB = Path(__file__).parent.parent / "web"
@@ -246,6 +247,115 @@ def test_an_unpriced_item_cannot_dodge_the_price_filter(monkeypatch, tmp_path):
 
     assert [p["title"] for p in products] == ["CATAN Board Game"]
     assert not any(p["price"] == "Price not available" for p in products)
+
+
+# --- upstream 2026-12-17 gift-search port (bb1706c) ------------------------
+#
+# A live call sat in ~12 s of silence on search_gifts (no fillers, a 10 s
+# timeout) and then got the canned "Wonderful <query>" card.
+
+def _live(n_cheap_at, total=48):
+    """A RapidAPI-shaped response with `total` items, all over budget except
+    one at index `n_cheap_at`."""
+    items = [{"product_title": f"Deluxe Thing {i}", "product_price": "$500.00",
+              "product_photo": f"https://m.media-amazon.com/{i}.jpg", "asin": f"X{i}"}
+             for i in range(total)]
+    items[n_cheap_at] = {"product_title": "Affordable Thing", "product_price": "$25.00",
+                         "product_photo": "https://m.media-amazon.com/ok.jpg", "asin": "OK"}
+
+    class _Ok:
+        status_code = 200
+        @staticmethod
+        def json(): return {"data": {"products": items}}
+    return _Ok()
+
+
+def test_search_gifts_has_fillers(monkeypatch, tmp_path):
+    fns = _santa(monkeypatch, tmp_path)._tool_registry.get_all_functions()
+    swaig = fns["search_gifts"].to_swaig("https://x", include_auth=False)
+    fillers = swaig.get("fillers") or {}
+    assert fillers.get("en-US"), f"no en-US fillers on search_gifts: {swaig}"
+
+
+def _event_source(agent, query="bike"):
+    """Run the search_gifts tool and read `source` off its gifts_found event.
+    Goes through the handler, not a helper, so it works on any version."""
+    fns = agent._tool_registry.get_all_functions()
+    m = re.search(r"'source': '(\w+)'", str(fns["search_gifts"].handler({"query": query}, {}).to_dict()))
+    return m.group(1) if m else None
+
+
+def test_search_scans_past_the_first_ten_results(monkeypatch, tmp_path):
+    import requests
+    agent = _santa(monkeypatch, tmp_path)
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _live(30))
+    assert [p["title"] for p in agent._search_amazon_products("bike")] == ["Affordable Thing"]
+
+
+def test_a_slow_first_attempt_is_retried_once(monkeypatch, tmp_path):
+    import requests
+    agent = _santa(monkeypatch, tmp_path)
+    calls = []
+
+    def _flaky(*a, timeout=None, **k):
+        calls.append(timeout)
+        if len(calls) == 1:
+            raise requests.exceptions.Timeout("read timed out")
+        return _live(0)
+
+    monkeypatch.setattr(requests, "get", _flaky)
+    products = agent._search_amazon_products("bike")
+    assert [p["title"] for p in products] == ["Affordable Thing"]
+    assert calls == [20, 20]
+
+
+def test_two_failures_fall_back_to_mock(monkeypatch, tmp_path):
+    import requests
+    agent = _santa(monkeypatch, tmp_path)
+    calls = []
+
+    def _dead(*a, **k):
+        calls.append(1)
+        raise requests.exceptions.Timeout("read timed out")
+
+    monkeypatch.setattr(requests, "get", _dead)
+    products = agent._search_amazon_products("bike")
+    assert len(calls) == 2
+    assert products[0]["title"] == "Wonderful Bike"
+
+
+def test_the_retry_is_charged_to_the_rapidapi_budget(monkeypatch, tmp_path):
+    import api_budget, requests
+    agent = _santa(monkeypatch, tmp_path)
+    allowed = iter([True, False])          # first call allowed, retry refused
+    monkeypatch.setattr(api_budget, "allow", lambda provider: next(allowed))
+    calls = []
+
+    def _dead(*a, **k):
+        calls.append(1)
+        raise requests.exceptions.Timeout("read timed out")
+
+    monkeypatch.setattr(requests, "get", _dead)
+    products = agent._search_amazon_products("bike")
+    assert len(calls) == 1, "retried past a spent budget"
+    assert products[0]["title"] == "Wonderful Bike"
+
+
+def test_gifts_found_event_carries_the_source(monkeypatch, tmp_path):
+    import requests
+    agent = _santa(monkeypatch, tmp_path)
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _live(0))
+    assert _event_source(agent) == "live"
+
+    def _down(*a, **k):
+        raise requests.exceptions.ConnectionError("down")
+    monkeypatch.setattr(requests, "get", _down)
+    assert _event_source(agent) == "mock"
+
+
+def test_no_key_is_reported_as_mock(monkeypatch, tmp_path):
+    assert _event_source(_santa(monkeypatch, tmp_path, key=""), "lego") == "mock"
 
 
 # --- upstream 2026-11-17 child-safety port (0ddc09f, 94569ae) -------------

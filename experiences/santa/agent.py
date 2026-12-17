@@ -10,7 +10,7 @@ import html
 import logging
 import os
 import random
-from typing import Dict, List
+from typing import Dict, List, Tuple
 from urllib.parse import quote
 
 import requests
@@ -218,6 +218,15 @@ themselves, their home, or their family.""")
         @self.tool(
             name="search_gifts",
             description="Search for gift ideas based on what the child wants",
+            # Ported from upstream bb1706c. The catalog lookup takes a few
+            # seconds and sometimes much longer, which was dead air mid-call.
+            # Santa talks through it.
+            fillers={"en-US": [
+                "Ho ho ho, let me check my big book of toys...",
+                "One moment while I look through the workshop shelves...",
+                "Let me see what the elves have been building this year...",
+                "Checking my list, and checking it twice...",
+            ]},
             parameters={
                 "type": "object",
                 "properties": {
@@ -233,7 +242,7 @@ themselves, their home, or their family.""")
             query = args.get("query")
 
             gift_state, global_data = get_gift_state(raw_data)
-            products = self._search_amazon_products(query)
+            products, source = self._search_gifts(query)
 
             if not products:
                 result = SwaigFunctionResult(
@@ -280,7 +289,10 @@ themselves, their home, or their family.""")
             gift_state["state"] = "presenting_options"
             save_gift_state(result, gift_state, global_data)
             result.swml_change_step("presenting_options")
-            result.swml_user_event({"type": "gifts_found", "gifts": gift_data, "query": query})
+            # "mock" means the live lookup was skipped or failed and these are
+            # the built-in gifts (upstream bb1706c).
+            result.swml_user_event({"type": "gifts_found", "gifts": gift_data,
+                                    "query": query, "source": source})
             return result
 
         @self.tool(
@@ -406,8 +418,21 @@ themselves, their home, or their family.""")
         """Search Amazon products using RapidAPI. Falls back to mock
         products (no external call) whenever RAPIDAPI_KEY is unset, so
         this demo is hostable with zero external configuration."""
-        if not self.rapidapi_key or not api_budget.allow("rapidapi"):
-            return self._get_mock_products(query)
+        return self._search_gifts(query)[0]
+
+    def _search_gifts(self, query: str) -> Tuple[List[Dict], str]:
+        """Return (products, source); source is "live" or "mock".
+
+        Upstream bb1706c keeps the source on the agent instance. Here one
+        agent serves every visitor at once, so a flag on self could be
+        overwritten by another call's search before this one reads it."""
+        if not self.rapidapi_key:
+            logger.info("Gift search for %r: no RAPIDAPI_KEY, serving the "
+                        "built-in catalog.", query)
+            return self._get_mock_products(query), "mock"
+        if not api_budget.allow("rapidapi"):
+            # api_budget logs the refusal itself, once per window.
+            return self._get_mock_products(query), "mock"
 
         # Both of these use the RAPIDAPI_HOST setting read in __init__
         # rather than a literal host, so a mirror or a pinned host works.
@@ -426,14 +451,35 @@ themselves, their home, or their family.""")
             "deals_and_discounts": "NONE",
         }
 
+        def _request_with_retry():
+            # Upstream bb1706c: this endpoint's slow tail is more common than
+            # an outright failure, so one retry beats falling back to canned
+            # gifts. The 10 s timeout it replaces matched the dead air on a
+            # live call that ended up with the mock catalog. The retry is a
+            # second RapidAPI call, so it is charged to the budget too.
+            last_error = None
+            for attempt in (1, 2):
+                if attempt == 2 and not api_budget.allow("rapidapi"):
+                    break
+                try:
+                    return requests.get(url, headers=headers, params=params, timeout=20)
+                except requests.exceptions.RequestException as exc:
+                    last_error = exc
+                    logger.warning("RapidAPI gift search attempt %d failed: %s",
+                                   attempt, exc)
+            raise last_error
+
         try:
-            response = requests.get(url, headers=headers, params=params, timeout=10)
+            response = _request_with_retry()
             if response.status_code == 200:
                 data = response.json()
                 products = []
                 product_list = data.get("data", {}).get("products", [])
 
-                for item in product_list[:10]:
+                # Scan everything the API already returned (upstream bb1706c).
+                # Stopping at 10 starved pricier categories: a search can hold
+                # 48 results and still yield fewer than 3 inside the window.
+                for item in product_list:
                     # Real listings arrive HTML-escaped (`&amp;` is common).
                     # The card assigns the title with textContent (app.js:535),
                     # which does not decode entities, and Santa speaks the
@@ -479,10 +525,11 @@ themselves, their home, or their family.""")
                         break
 
                 if products:
-                    return products[:3]
+                    return products[:3], "live"
                 logger.warning(
-                    "RapidAPI returned no usable products for %r; falling back "
-                    "to the built-in catalog.", query)
+                    "RapidAPI returned %d results for %r, none usable between "
+                    "%s and %s; falling back to the built-in catalog.",
+                    len(product_list), query, self.min_price, self.max_price)
             else:
                 # A wrong, unsubscribed, or over-quota key answers 401/403
                 # here. Without this warning a BROKEN key behaves exactly like
@@ -506,7 +553,7 @@ themselves, their home, or their family.""")
                 type(exc).__name__, exc)
 
         # RapidAPI failed or returned nothing usable: fall back to mock data.
-        return self._get_mock_products(query)
+        return self._get_mock_products(query), "mock"
 
     def _get_mock_products(self, query: str) -> List[Dict]:
         """Return mock products for testing/hosting when RapidAPI is
