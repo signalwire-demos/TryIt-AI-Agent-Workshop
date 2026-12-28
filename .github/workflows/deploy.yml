@@ -16,13 +16,11 @@ name: Deploy
 #   demo handlers at its own APP_URL on the next page load, so two live copies
 #   would keep taking the demos off each other.
 
-# Deploys from gh-migrate while the Replit copy still serves main. Switch this
-# to main when gh-migrate merges. Manual runs (workflow_dispatch) only appear
-# in the Actions tab once this file is on the default branch; until then, push
-# to gh-migrate to deploy.
+# Deploys from main. Manual runs (workflow_dispatch) redeploy the branch
+# chosen in the Actions tab.
 on:
   push:
-    branches: [gh-migrate]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
