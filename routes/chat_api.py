@@ -75,8 +75,9 @@ def _context(request: Request, key: str):
                                    "SignalWire can fetch the agent "
                                    "configuration.")
     from experiences import registry as expreg
+    from experiences.demo_toggles import is_off
     entry = expreg.get(key)
-    if not entry or entry.get("hidden") or not entry.get("chat"):
+    if not entry or entry.get("hidden") or not entry.get("chat") or is_off(key):
         raise HTTPException(status_code=404, detail="No chat for this experience")
     from swx.provision import authed_url
     config_url = authed_url(settings, f"/agents/{key}")

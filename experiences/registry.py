@@ -36,6 +36,11 @@ def _ginos_factory():
     return GinosAgent()
 
 
+def _coffee_shop_factory():
+    from experiences.coffee_shop.agent import CoffeeShopAgent
+    return CoffeeShopAgent()
+
+
 def _bobbys_factory():
     from experiences.bobbys.agent import BobbysAgent
     return BobbysAgent()
@@ -69,6 +74,11 @@ def _qa_caller_factory():
 def _blackjack_factory():
     from experiences.blackjack.agent import BlackjackDealer
     return BlackjackDealer()
+
+
+def _chess_factory():
+    from experiences.chess.agent import ChessAgent
+    return ChessAgent()
 
 
 def _utility_factory():
@@ -213,7 +223,7 @@ def recommend_demos(args, raw_data):
         "video": False,
         "voice": "",
         "loc": _loc("sidecar/agent.py"),
-        "tool_count": 7,
+        "tool_count": 8,
         "agent_factory": _sidecar_factory,
         "snippet": '''@self.tool(
     name="lookup_competitor",
@@ -481,6 +491,57 @@ def add_topping(args, raw_data):
         "code_answers": "add_topping() → rendered",
     },
     {
+        "key": "coffee_shop",
+        "title": "Coffee Shop",
+        "tagline": "Order a latte and a pastry by voice. The ticket fills in "
+                   "as you talk, and every tool call shows what the code decided.",
+        "route": "/agents/coffee_shop",
+        "template": None,
+        "source_repo": "https://github.com/signalwire-demos/coffee-shop",
+        "video": False,
+        "voice": "",
+        "loc": _loc("coffee_shop/agent.py", "coffee_shop/catalog.py",
+                    "coffee_shop/state.py"),
+        "tool_count": 7,
+        "agent_factory": _coffee_shop_factory,
+        "snippet": '''def find_item(text):
+    """Resolve speech to an item. Returns (item, confidence)."""
+    ...
+    # A written off-menu answer beats a guess: "iced coffee" must not
+    # partial-match Drip Coffee.
+    if off_menu(text):
+        return None, "off_menu"
+    ...
+    if len(contains) == 1:
+        # "pumpkin spice latte" contains "latte". Two words the item name
+        # does not account for means confirm, never assume.
+        extra = {w for w in q.split() if len(w) > 2} - name_words - _SIZE_WORDS
+        if len(extra) >= 2:
+            return contains[0], "fuzzy"
+        return contains[0], "partial"''',
+        "positioning": "Nothing is on the ticket until a tool puts it there. "
+                       "The model takes the order, your code decides what it is.",
+        "features": [
+            {"label": "A ticket that only code can write",
+             "body": "Items, sizes, prices and the order number come back from "
+                     "tools. The model cannot confirm what it never recorded."},
+            {"label": "Off-menu asks get a real answer",
+             "body": "A written table handles the americano or the bagel the shop "
+                     "does not stock, and offers the nearest thing it does."},
+            {"label": "Confident-wrong matches are caught",
+             "body": "\"Pumpkin spice latte\" is not a Latte. A partial match with "
+                     "extra words is downgraded to a question, not a charge."},
+        ],
+        "channel": "voice",
+        "group": "AI agents at work",
+        "live": True,
+        "hosted_ui": True,
+        "thumb": "☕",
+        "external_url": _ext("coffee_shop", "https://coffee-shop.signalwire.io"),
+        "say_this": "a large latte and an almond croissant",
+        "code_answers": "add_to_order() → ticket updated",
+    },
+    {
         "key": "bobbys",
         "title": "Bobby's Table",
         "tagline": "Book, change, or cancel a dinner reservation by voice. The "
@@ -669,6 +730,58 @@ def hit(args, raw_data):
         "code_answers": "hit() → card dealt by code",
     },
     {
+        "key": "chess",
+        "title": "Chess",
+        "tagline": "Play chess against Sigmond on video. Say your move or "
+                   "click the board; the engine answers on both.",
+        "route": "/agents/chess",
+        "template": None,
+        "source_repo": "https://github.com/signalwire-demos/chess",
+        "video": True,
+        "voice": "elevenlabs.adam",
+        "loc": _loc("chess/agent.py", "chess/game.py", "chess/engine.py",
+                    "chess/state.py", "chess/leaderboard.py", "chess/gifs.py",
+                    "chess/chessgif.py", "chess/nudge.py"),
+        "tool_count": 9,
+        "agent_factory": _chess_factory,
+        "snippet": '''def resolve_spoken(board, text):
+    """Match spoken English against the board's own legal moves."""
+    ...
+    cands = []
+    for mv in board.legal_moves:
+        if dest is not None and mv.to_square != dest:
+            continue
+        if mover is not None and board.piece_at(mv.from_square).piece_type != mover:
+            continue
+        if cap and not board.is_capture(mv):
+            continue
+        cands.append(mv)
+    if len(cands) == 1:
+        return cands[0], []
+    return None, cands   # two fits: ask the player, never guess''',
+        "positioning": "The board lives in code. The model hears the move; "
+                       "the rules decide if it happened.",
+        "features": [
+            {"label": "Voice and clicks, one game",
+             "body": "Say \"knight takes f6\" or click the piece across. Both land on the "
+                     "same server-side board, and Sigmond narrates either one."},
+            {"label": "Spoken moves checked against legal ones",
+             "body": "Your words are matched to the moves the position allows. "
+                     "If they fit two, Sigmond asks which instead of picking."},
+            {"label": "A real engine plays back",
+             "body": "Stockfish chooses Sigmond's reply at the level you set, "
+                     "and the result goes on a shared leaderboard."},
+        ],
+        "channel": "video",
+        "group": "Video avatars",
+        "live": True,
+        "hosted_ui": True,
+        "thumb": "♞",
+        "external_url": _ext("chess", "https://chess.signalwire.io"),
+        "say_this": "pawn to e4",
+        "code_answers": "make_move() → legal move, engine replies",
+    },
+    {
         "key": "santa",
         "title": "Santa's Hotline",
         "tagline": "A seasonal video Santa that takes wish lists over a live call.",
@@ -678,7 +791,7 @@ def hit(args, raw_data):
         "video": True,
         "voice": "",
         "loc": _loc("santa/agent.py"),
-        "tool_count": 3,
+        "tool_count": 4,
         "agent_factory": _santa_factory,
         "snippet": "",
         "positioning": "A seasonal video avatar with real API integrations behind it.",
@@ -1350,8 +1463,11 @@ def rail_groups() -> list[dict]:
     Groups with no members are omitted. Order within a group follows
     EXPERIENCES order, except concierge is pinned first in its group.
     Entries flagged `hidden` (internal-only agents like sidecar_customer)
-    never appear here or in the overview index."""
-    visible = [e for e in EXPERIENCES if not e.get("hidden")]
+    never appear here or in the overview index, and neither do demos an
+    admin has switched off on the Fleet page (experiences/demo_toggles.py)."""
+    from experiences.demo_toggles import disabled_keys
+    off = disabled_keys()
+    visible = [e for e in EXPERIENCES if not e.get("hidden") and e["key"] not in off]
     out = []
     for gname in RAIL_GROUP_ORDER:
         items = [e for e in visible if e.get("group") == gname]

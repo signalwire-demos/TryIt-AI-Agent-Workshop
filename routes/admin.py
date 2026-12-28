@@ -1,7 +1,8 @@
 """The admin console: six pages over data the app already records.
 
 Every route is read-only except POST /admin/validator/run, which shells out to
-the swaig-test CLI. Pages are deliberately server-rendered -- the console is
+the swaig-test CLI, POST /admin/calls/close-stale, and POST
+/admin/fleet/toggle, which switches a demo on or off for visitors. Pages are deliberately server-rendered -- the console is
 opened on a laptop mid-event, and a page that works before JavaScript settles
 is worth more here than a single-page app.
 """
@@ -213,6 +214,37 @@ def fleet_page(request: Request):
         })
     finally:
         s.close()
+
+
+@router.post("/admin/fleet/toggle")
+async def fleet_toggle(request: Request):
+    """Switch one demo on or off (experiences/demo_toggles.py).
+
+    JSON only, and refused from any other origin. The browser re-sends cached
+    basic-auth credentials on a cross-site form POST, so without these two
+    checks any page an admin visited could flip demos off; a cross-site JSON
+    POST needs a CORS preflight this app never grants.
+    """
+    check_admin_auth(request)
+    from urllib.parse import urlsplit
+    from experiences import demo_toggles
+    origin = request.headers.get("origin")
+    if origin and urlsplit(origin).netloc != request.url.netloc:
+        return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
+    if not request.headers.get("content-type", "").startswith("application/json"):
+        return JSONResponse({"error": "send JSON"}, status_code=415)
+    try:
+        body = await request.json()
+        key, enabled = body["key"], body["enabled"]
+    except Exception:
+        return JSONResponse({"error": "expected {key, enabled}"}, status_code=400)
+    if not isinstance(key, str) or not isinstance(enabled, bool):
+        return JSONResponse({"error": "expected {key, enabled}"}, status_code=400)
+    try:
+        await run_in_threadpool(demo_toggles.set_enabled, key, enabled)
+    except KeyError:
+        return JSONResponse({"error": f"no switchable demo {key!r}"}, status_code=404)
+    return JSONResponse({"key": key, "enabled": enabled})
 
 
 @router.get("/admin/tape")

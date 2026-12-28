@@ -32,9 +32,9 @@ from signalwire import AgentBase
 
 from experiences.common import ShowcaseAgentMixin
 
-from .handlers import PennyHandlers, Settings
-from .reservations import CLOSED_WEEKDAYS, HOUSE_FACTS, ReservationStore
-from .workflow import configure_workflow
+from experiences.penny.handlers import PennyHandlers, Settings
+from experiences.penny.reservations import CLOSED_WEEKDAYS, HOUSE_FACTS, ReservationStore
+from experiences.penny.workflow import configure_workflow
 
 log = logging.getLogger("penny")
 

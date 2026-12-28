@@ -4,7 +4,7 @@
 """
 
 import math
-from . import config
+from . import hc_config as config
 
 # Enum value → voice-friendly display name
 PROPERTY_TYPE_DISPLAY = {

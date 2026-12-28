@@ -5,7 +5,10 @@ let currentDestination = null;
 
 // Global state
 let client = null;
-let roomSession = null;
+let call = null;
+let callSubscriptions = []; // every RxJS subscription for the session, torn down on disconnect
+let remoteVideo = null;
+let lastTrackSignature = '';
 let isContentDisplayed = false;
 
 // UI Elements - will be initialized after DOM loads
@@ -34,8 +37,41 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('CineBot app initializing...');
     initializeElements();
     attachEventListeners();
+    setupThemePicker();
     console.log('CineBot app initialized');
 });
+
+
+// Theme picker -- sets data-theme on <html> and persists it per browser. The
+// saved theme is already applied pre-paint by the inline script in
+// index.html's <head>; this only syncs the control and handles changes.
+//
+// 'hollywood' is the base stylesheet -- the look this demo has always had --
+// so a browser that never picked anything renders exactly as before. Nothing
+// is written to localStorage until the visitor actually picks a theme.
+// (Upstream shares the footer with a running-commit stamp; that half is
+// not ported, see docs/upstream_ports.json.)
+function setupThemePicker() {
+    const select = document.getElementById('themeSelect');
+    if (!select) return;
+    // Validate against the real options: an unknown stored value leaves
+    // select.value empty and renders the dropdown blank.
+    const known = Array.from(select.options).map((o) => o.value);
+    let saved = 'hollywood';
+    try { saved = localStorage.getItem('cinebotTheme') || 'hollywood'; } catch (e) {}
+    if (!known.includes(saved)) {
+        console.warn(`Unknown saved theme '${saved}' - falling back to hollywood`);
+        saved = 'hollywood';
+    }
+    document.documentElement.setAttribute('data-theme', saved);
+    select.value = saved;
+
+    select.addEventListener('change', (e) => {
+        const t = known.includes(e.target.value) ? e.target.value : 'hollywood';
+        document.documentElement.setAttribute('data-theme', t);
+        try { localStorage.setItem('cinebotTheme', t); } catch (e) {}
+    });
+}
 
 function initializeElements() {
     elements = {
@@ -134,6 +170,24 @@ function resetConnectButton() {
     `;
 }
 
+// Fetch a guest token (+ destination address) from the Showcase backend.
+// Throws with a useful message on any error shape, including the legacy
+// tuple bug (an array body returned with HTTP 200).
+async function fetchGuestToken() {
+    const resp = await fetch('/api/token/cinebot');
+    let data = await resp.json();
+    if (Array.isArray(data)) {
+        data = data[0] || {};
+    }
+    if (!resp.ok || data.error) {
+        throw new Error(data.error || `Token request failed (HTTP ${resp.status})`);
+    }
+    if (!data.token || !data.address) {
+        throw new Error('Token response missing token/address');
+    }
+    return data;
+}
+
 // Connection Functions
 async function connect() {
     try {
@@ -142,61 +196,86 @@ async function connect() {
         if (textSpan) textSpan.textContent = 'Connecting...';
         updateStatus('Getting token...', 'connecting');
 
-        // Fetch token and destination dynamically from the server
-        console.log('Fetching token from server...');
-        const tokenResp = await fetch('/api/token/cinebot');
-        const tokenData = await tokenResp.json();
-
-        if (tokenData.error) {
-            throw new Error(tokenData.error);
+        // The v4 CDN bundle exposes the SignalWire class on the SignalWire namespace
+        if (!window.SignalWire || typeof window.SignalWire.SignalWire !== 'function') {
+            console.error('SignalWire SDK structure:', window.SignalWire);
+            throw new Error('SignalWire.SignalWire constructor not found');
         }
 
+        // Fetch the first token up front so a backend problem fails fast
+        // (and gives us the destination address to dial)
+        const tokenData = await fetchGuestToken();
         currentToken = tokenData.token;
         currentDestination = tokenData.address;
-        console.log('Got token, destination:', currentDestination);
+        console.log('Token received, destination:', currentDestination);
 
         updateStatus('Connecting...', 'connecting');
 
-        // Check if SignalWire SDK is loaded
-        if (window.SignalWire && typeof window.SignalWire.SignalWire === 'function') {
-            console.log('SignalWire SDK loaded correctly');
-        } else {
-            console.error('SignalWire SDK structure:', window.SignalWire);
-            throw new Error('SignalWire.SignalWire function not found');
-        }
-
+        // v4 client takes a credential provider. A static provider is enough:
+        // a demo call is far shorter than a guest token's lifetime. Built at
+        // click time through window.SignalWire.SignalWire, which /apps/_bridge.js
+        // has subclassed to clear the stale same-origin session cache and to
+        // forward user_event frames to the Showcase shell.
         console.log('Initializing SignalWire client...');
+        const SW = window.SignalWire;
+        client = new SW.SignalWire(new SW.StaticCredentialProvider({ token: currentToken }));
 
-        // Initialize SignalWire client
-        client = await window.SignalWire.SignalWire({
-            token: currentToken,
-            logLevel: 'debug'
+        // Surface SDK errors/warnings (replaces the old logLevel: 'debug')
+        callSubscriptions.push(client.errors$.subscribe((err) => {
+            console.error('SignalWire client error:', err);
+        }));
+        callSubscriptions.push(client.warnings$.subscribe((warn) => {
+            console.warn('SignalWire client warning:', warn?.code, warn?.message);
+        }));
+
+        // Wait until the client session is up before dialing.
+        // isConnected$ replays its current value synchronously on subscribe,
+        // so resolve via a flag and defer the unsubscribe. Time out rather
+        // than hang if the connection never comes up (bad creds never error).
+        await new Promise((resolve, reject) => {
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    reject(new Error('Timed out connecting to SignalWire'));
+                }
+            }, 15000);
+            const sub = client.isConnected$.subscribe({
+                next: (connected) => {
+                    if (connected && !settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        setTimeout(() => sub.unsubscribe(), 0);
+                        resolve();
+                    }
+                },
+                error: (err) => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        reject(err);
+                    }
+                }
+            });
         });
 
-        console.log('Client initialized, subscribing to events...');
+        console.log('Client connected, dialing', currentDestination);
 
-        // Subscribe to client events
-        client.on('user_event', (params) => {
-            console.log('User event from client:', params);
-            handleUserEvent(params);
-        });
-
-        console.log('Dialing to agent...');
-
-        // Get video container for remote video
-        const videoContainer = document.getElementById('videoContainer');
-
-        // Connect to the agent
-        roomSession = await client.dial({
-            to: currentDestination,
-            rootElement: videoContainer,
+        // Dial the agent address. Video is receive-only: the avatar comes
+        // from the platform, the user only sends audio (v4 replacement for
+        // negotiateVideo, and no camera permission prompt). dial() connects -
+        // there is no start() step.
+        call = await client.dial(currentDestination, {
+            // Constraints object, not `true`: AGC pumps the level of a voice-AI
+            // caller between turns and hurts recognition (Showcase contract).
             audio: {
                 echoCancellation: true,
                 noiseSuppression: true,
                 autoGainControl: false
             },
-            video: true,
-            negotiateVideo: true,
+            video: false,
+            receiveAudio: true,
+            receiveVideo: true,
             userVariables: {
                 userName: 'CineBot User',
                 interface: 'web-ui',
@@ -204,98 +283,145 @@ async function connect() {
                 extension: 'cinebot'
             }
         });
-        
-        console.log('Room session created:', roomSession);
-        
-        // Subscribe to room session events - match Holy Guacamole exactly
-        roomSession.on('call.joined', async (params) => {
-            console.log('Call joined:', params);
-            handleConnected();
-        });
-        
-        roomSession.on('call.state', (params) => {
-            console.log('Call state:', params);
-            if (params && params.state === 'active') {
-                handleConnected();
+
+        console.log('Call created:', call);
+
+        // Render the remote (avatar) stream in our own video element
+        setupRemoteMedia(call);
+
+        // User events from the AI drive the movie UI. Payload arrives in
+        // evt.params; handleUserEvent unwraps both emit shapes.
+        callSubscriptions.push(call.subscribe('user_event').subscribe((evt) => {
+            console.log('User event:', evt);
+            handleUserEvent(evt?.params ?? evt);
+        }));
+
+        // Call lifecycle - one status$ stream replaces the old event zoo.
+        // Deduplicate teardown: status can emit multiple terminal values and
+        // the SDK completes subjects on destroy (sometimes without a
+        // terminal status first).
+        let sawConnected = false;
+        let disconnectTriggered = false;
+
+        const handleDisconnectEvent = (reason) => {
+            console.log(`Call ended (${reason})`);
+            if (disconnectTriggered) {
+                return;
             }
-        });
-        
-        roomSession.on('user_event', (params) => {
-            console.log('User event from room:', params);
-            handleUserEvent(params);
-        });
-        
-        roomSession.on('room.started', (params) => {
-            console.log('Room started:', params);
-        });
-        
-        roomSession.on('destroy', (params) => {
-            console.log('Room session destroyed:', params);
-            handleDisconnect();
-        });
-        
-        roomSession.on('disconnected', (params) => {
-            console.log('Disconnected:', params);
-            handleDisconnect();
-        });
-        
-        roomSession.on('room.left', (params) => {
-            console.log('Room left:', params);
-            handleDisconnect();
-        });
-        
-        roomSession.on('call.ended', (params) => {
-            console.log('Call ended:', params);
-            handleDisconnect();
-        });
-        
-        // Start the call - THIS IS CRITICAL!
-        await roomSession.start();
-        console.log('Call started');
-        
+            disconnectTriggered = true;
+            // Use setTimeout to ensure we don't interrupt the event flow
+            setTimeout(() => disconnect(), 100);
+        };
+
+        callSubscriptions.push(call.status$.subscribe({
+            next: (status) => {
+                console.log('Call status:', status);
+                if (status === 'connected' && !sawConnected) {
+                    sawConnected = true;
+                    handleConnected();
+                } else if (status === 'disconnected' || status === 'failed' || status === 'destroyed') {
+                    handleDisconnectEvent(status);
+                }
+            },
+            complete: () => handleDisconnectEvent('complete'),
+            error: (err) => {
+                console.error('Call status error:', err);
+                handleDisconnectEvent('error');
+            }
+        }));
+
     } catch (error) {
         console.error('Failed to connect:', error);
         console.error('Error details:', error.message, error.stack);
-        
+
         // Handle specific permission errors
         let errorMessage = 'Connection Failed';
-        if (error.name === 'NotAllowedError' || error.message.includes('Permission denied')) {
-            errorMessage = 'Microphone/Camera access denied. Please allow permissions and try again.';
-        } else if (error.name === 'NotFoundError' || error.message.includes('not found')) {
-            errorMessage = 'No microphone/camera found. Please check your devices.';
+        if (error.name === 'NotAllowedError' || (error.message && error.message.includes('Permission denied'))) {
+            errorMessage = 'Microphone access denied. Please allow permissions and try again.';
+        } else if (error.name === 'NotFoundError' || (error.message && error.message.includes('not found'))) {
+            errorMessage = 'No microphone found. Please check your devices.';
         } else if (error.message) {
             errorMessage = `Connection Failed: ${error.message}`;
         }
-        
-        updateStatus(errorMessage, 'error');
-        resetConnectButton();
 
-        // Reset state
-        client = null;
-        roomSession = null;
+        disconnect();
+        updateStatus(errorMessage, 'error');
     }
 }
 
-async function disconnect() {
+// Attach the remote stream (avatar video + audio) to a <video> element we
+// own inside #videoContainer. v4 has no rootElement - media is rendered by
+// the app. The SDK re-emits the same MediaStream object as tracks arrive,
+// so re-attach whenever the track set changes, not just on a new stream.
+// The element stays unmuted: it carries the remote audio, and connect is
+// user-gesture-initiated so autoplay with sound is allowed.
+function setupRemoteMedia(activeCall) {
+    const videoContainer = document.getElementById('videoContainer');
+
+    remoteVideo = document.createElement('video');
+    remoteVideo.id = 'remoteVideo';
+    remoteVideo.autoplay = true;
+    remoteVideo.playsInline = true;
+    remoteVideo.setAttribute('playsinline', '');
+    videoContainer.appendChild(remoteVideo);
+
+    lastTrackSignature = '';
+    callSubscriptions.push(activeCall.remoteStream$.subscribe((stream) => {
+        if (!stream || !remoteVideo) {
+            return;
+        }
+        const signature = stream.getTracks().map((t) => `${t.kind}:${t.id}`).sort().join('|');
+        if (remoteVideo.srcObject === stream && signature === lastTrackSignature) {
+            return;
+        }
+        lastTrackSignature = signature;
+        console.log('Attaching remote stream, tracks:', signature);
+        remoteVideo.srcObject = stream;
+        remoteVideo.play().catch((e) => console.warn('Video play() blocked:', e));
+    }));
+}
+
+function disconnect() {
     console.log('Disconnecting...');
 
-    // Drop any trailer hold before the call goes away.
+    // Drop any trailer hold before the call goes away; the call id is read
+    // synchronously inside, and it is gone once the call is torn down.
     releaseTrailerHold();
-    
-    try {
-        if (roomSession) {
-            await roomSession.hangup();
-            roomSession = null;
+    trailerCallId = null;
+
+    // Drop all RxJS subscriptions from this session
+    callSubscriptions.forEach((sub) => {
+        try {
+            sub.unsubscribe();
+        } catch (e) {
+            // already closed
         }
-        
-        if (client) {
-            await client.disconnect();
-            client = null;
+    });
+    callSubscriptions = [];
+
+    call = null;
+
+    // Disconnect the client (closes the socket and releases media)
+    if (client) {
+        try {
+            client.disconnect();
+        } catch (e) {
+            console.log('Client disconnect error:', e);
         }
-    } catch (error) {
-        console.error('Error during disconnect:', error);
+        client = null;
     }
-    
+
+    // Stop remote media and remove our video element
+    if (remoteVideo) {
+        if (remoteVideo.srcObject) {
+            remoteVideo.srcObject.getTracks().forEach((track) => track.stop());
+            remoteVideo.srcObject = null;
+        }
+        remoteVideo.remove();
+        remoteVideo = null;
+    }
+    lastTrackSignature = '';
+
     handleDisconnect();
 }
 
@@ -330,40 +456,28 @@ function handleConnected() {
 
 function handleDisconnect() {
     console.log('Disconnected');
-    
-    // Prevent multiple disconnect calls
-    if (!roomSession && !client) {
-        return;
-    }
-    
+
     // Hide status indicator when disconnected
     document.getElementById('connectionStatus').style.display = 'none';
-    
+
     // Clear any displayed content
     clearAllDisplays();
-    
+
     // Force move agent back to center on disconnect
     moveAgentToCenter(true);
-    
+
     // Show welcome screen
     if (elements.welcomeScreen) {
         elements.welcomeScreen.style.display = 'flex';
     }
-    
+
     // Update buttons and restore connect button
     elements.connectBtn.style.display = 'flex';
     resetConnectButton();
     elements.hangupBtn.style.display = 'none';
-    
-    // Quick actions removed
-    
-    // Hide voice indicator
-    // Voice indicator removed
-    
+
     // Reset state
-    roomSession = null;
-    client = null;
-    isContentDisplayed = false; // Reset the flag
+    isContentDisplayed = false;
 }
 
 // Event Handler
@@ -1426,16 +1540,19 @@ const TRAILER_HOLD_FALLBACK_S = 300;
 
 let trailerHeld = false;
 let trailerRefined = false;
-// Set from the video_available event: the agent stamps the platform call id
-// it was served on, which is what /api/cinebot/trailer/hold authorizes
-// against. (Upstream reads call.id off the newer SDK's call object; this
-// build keeps the SDK and bridge every other hosted demo uses.)
-let trailerCallId = null;
 let ytPlayer = null;
 let ytApiLoading = null;
 
+// The platform call id the agent stamped on video_available: it is the id the
+// agent registered when it served the trailer, which is exactly what
+// /api/cinebot/trailer/hold authorizes against. Falls back to the SDK's
+// call.id (upstream's source; the same id on a real call) when an event
+// arrives without one.
+let trailerCallId = null;
+
 function currentCallId() {
-    return trailerCallId;
+    if (trailerCallId) return trailerCallId;
+    return (call && call.id) ? call.id : null;
 }
 
 function loadYouTubeApi() {

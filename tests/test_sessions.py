@@ -5,14 +5,14 @@ from fastapi import HTTPException
 def test_new_session_cookie_minted(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert "sw_session" in client.cookies
+    assert "__Host-sw_session" in client.cookies
 
 
 def test_session_persists_across_requests(client):
     client.get("/health")
-    sid1 = client.cookies.get("sw_session")
+    sid1 = client.cookies.get("__Host-sw_session")
     client.get("/health")
-    assert client.cookies.get("sw_session") == sid1
+    assert client.cookies.get("__Host-sw_session") == sid1
 
 
 def test_store_ensure_and_sweep():

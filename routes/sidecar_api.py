@@ -433,7 +433,7 @@ async def sidecar_stream(request: Request):
         finally:
             app.state.sidecar_subscribers.pop(queue, None)
 
-    # No-cache + anti-buffering headers: proxies (Replit/nginx class) buffer
+    # No-cache + anti-buffering headers: proxies (nginx class) buffer
     # small streamed frames by default, which would defeat the live coach feed.
     return StreamingResponse(gen(), media_type="text/event-stream", headers={
         "Cache-Control": "no-cache",

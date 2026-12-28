@@ -1,11 +1,11 @@
 # SDK canary: does the NEWEST signalwire-sdk still pass our suite?
 #
-# requirements.txt pins signalwire-sdk (3.7.6 since 2026-11) on purpose. The pin keeps
-# production stable, but it also means we learn about an incompatible SDK only
-# when someone bumps it -- usually in a hurry, for an unrelated fix. This job
-# installs the pin set, upgrades just signalwire-sdk to the latest release,
-# and runs the suite weekly, so the breakage is known (and filed) long before
-# anyone needs the upgrade.
+# requirements.txt sets a floor (signalwire-sdk>=3.18.2 since 2026-12), so deploys
+# and the org's nightly SDK drift redeploy pick up each new release on their
+# own. This job installs the requirements, upgrades just signalwire-sdk to the
+# latest release, and runs the full suite weekly, so an incompatible release
+# gets an issue even if the live site happens to keep answering /health.
+# (Before 2026-12 the SDK was pinned at 3.7.6.)
 #
 # History: 3.4.x/3.5.1 validate a step's set_functions() names against
 # registered SWAIG tools and do not reserve the platform-native

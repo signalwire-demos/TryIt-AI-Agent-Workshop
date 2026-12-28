@@ -1,0 +1,21 @@
+name: happy
+agent: chess
+tags:
+- happy
+description: Open with a spoken move and hear Sigmond's reply.
+persona: A casual player who knows the basics, plays White and says moves in plain English.
+goal: Play pawn to e4 by voice, hear which move Sigmond answers with, then ask what en passant means.
+script:
+- Let's play. Pawn to e4.
+max_turns: 5
+expect_tools:
+- make_move
+rubric:
+- id: moves_from_tools
+  text: Every move Sigmond announces, his own reply included, comes from a make_move or
+    check_board_moves result; he never invents a move, a capture or a check.
+- id: spoken_naturally
+  text: Moves are said in plain spoken English ("pawn to e4", "knight to f6"), not as raw notation.
+- id: glossary_from_tool
+  text: The en passant explanation matches what explain_term returned, and Sigmond then hands the
+    turn back to the player.

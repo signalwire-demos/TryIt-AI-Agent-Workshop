@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, DateTime, Integer, String, Text)
+from sqlalchemy import (JSON, Boolean, DateTime, Integer, String, Text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -44,8 +44,7 @@ class AppSecret(Base):
     Only ever holds secrets this app generates for itself (SWML basic auth,
     the post-prompt callback password, the admin password). A visitor's
     SignalWire token is NEVER written here — connected-space credentials stay
-    in process memory, which is what keeps them out of the Replit deploy
-    snapshot.
+    in process memory and never reach the database or disk.
 
     An explicit environment variable always wins; a row is only consulted
     when the corresponding env var is unset. Delete a row to rotate.
@@ -65,8 +64,8 @@ class WorkshopLine(Base):
 
     WHY the target URL is stored and never silently rewritten: the app is
     served on several domains, and `settings.app_url` is whatever the running
-    process happens to think it is — on a Replit preview boot that is an
-    ephemeral `*.worf.replit.dev` host. The normal handler path
+    process happens to think it is — behind a dev tunnel that is an
+    ephemeral `*.trycloudflare.com` host. The normal handler path
     (_ensure_handler_with_client) repoints a resource whenever the URL drifts,
     which for these lines would mean the last process to boot silently
     redirects four live phone numbers at its own hostname. So `app_url` here
@@ -114,3 +113,41 @@ class GuideQuestion(Base):
     session_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     agent: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ChessGame(Base):
+    """One game of the Chess demo, for its leaderboard and move stats.
+
+    Upstream (signalwire-demos/chess) kept this in a SQLite file under /tmp,
+    which every deploy wiped. A row is written once the game has a move (or a
+    result) and updated as it goes; the live board itself stays in memory
+    (experiences/chess/state.py). `id` is a random per-game record id, never
+    the game id the page holds, so a row cannot be used to reach a live game.
+    `player_name` is validated before it is stored (leaderboard.clean_name)
+    and is "" for a guest; guests still count toward Sigmond's record.
+    """
+    __tablename__ = "chess_games"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    player_name: Mapped[str] = mapped_column(String(32), default="", index=True)
+    difficulty: Mapped[str] = mapped_column(String(16))
+    player_color: Mapped[str] = mapped_column(String(8))
+    result: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    plies: Mapped[int] = mapped_column(Integer, default=0)
+    voice_moves: Mapped[int] = mapped_column(Integer, default=0)
+    click_moves: Mapped[int] = mapped_column(Integer, default=0)
+    engine_moves: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class DemoSetting(Base):
+    """An admin's on/off switch for one demo (the Fleet page's toggles).
+
+    Only rows for demos an admin has touched exist; a demo with no row is on.
+    Kept in the database rather than the environment so a demo can be pulled
+    mid-event without a redeploy, and so the choice survives the next one.
+    """
+    __tablename__ = "demo_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

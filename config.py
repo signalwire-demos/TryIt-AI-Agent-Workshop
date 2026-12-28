@@ -21,31 +21,9 @@ def _sw_host(space: str) -> str:
 # Hosting providers that hand out ephemeral URLs. A webhook pointed at one of
 # these dies silently the moment the tunnel or preview restarts, so
 # provisioning must stay off while the app runs behind one.
-#
-# replit.dev / repl.co are the *editor preview* domains: they serve whatever
-# the workspace happens to be running and go away when the editor stops, so
-# they are ephemeral in exactly the way that matters here. The deployment
-# domain (replit.app) is durable and therefore absent from this list.
 _UNSTABLE_HOST_SUFFIXES = ("trycloudflare.com", "ngrok.io", "ngrok-free.app",
-                           "loca.lt", "replit.dev", "repl.co")
+                           "loca.lt")
 
-
-def _replit_app_url() -> str:
-    """Public https URL of this app inferred from the Replit environment.
-
-    Deployments expose their own domain in REPLIT_DOMAINS; the editor exposes
-    REPLIT_DEV_DOMAIN. Deriving APP_URL from these removes the single most
-    error-prone piece of manual setup: APP_URL had to be correct *before* the
-    first deploy, and getting it wrong silently disabled provisioning and the
-    post-prompt callback rather than raising.
-
-    The derived value is still run through stable_public_host, so inferring an
-    editor-preview domain does not quietly enable provisioning behind one.
-    """
-    domains = os.getenv("REPLIT_DOMAINS", "")
-    host = next((d.strip() for d in domains.split(",") if d.strip()), "")
-    host = host or os.getenv("REPLIT_DEV_DOMAIN", "").strip()
-    return f"https://{host}" if host else ""
 
 
 def _is_unstable_host(host: str) -> bool:
@@ -106,7 +84,7 @@ class Settings:
     project_id: str = ""
     token: str = ""
     database_url: str = "sqlite:///showcase.db"
-    app_url: str = ""                      # public base URL (Replit) for SWML + media
+    app_url: str = ""                      # public base URL for SWML + media
     swml_auth_user: str = "signalwire"
     swml_auth_password: str = ""
     postprompt_user: str = "postprompt"
@@ -236,8 +214,7 @@ class Settings:
                    or os.getenv("SIGNALWIRE_API_TOKEN", "")),
             database_url=os.getenv("DATABASE_URL", "sqlite:///showcase.db"),
             app_url=(os.getenv("SWML_PROXY_URL_BASE")
-                     or os.getenv("APP_URL")
-                     or _replit_app_url()),
+                     or os.getenv("APP_URL", "")),
             swml_auth_user=os.getenv("SWML_BASIC_AUTH_USER", "signalwire"),
             swml_auth_password=os.getenv("SWML_BASIC_AUTH_PASSWORD", ""),
             postprompt_user=os.getenv("POSTPROMPT_AUTH_USER", "postprompt"),

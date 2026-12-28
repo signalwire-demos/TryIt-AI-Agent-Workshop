@@ -28,14 +28,14 @@ from signalwire.core.function_result import SwaigFunctionResult
 
 from experiences.common import ShowcaseAgentMixin
 
-from . import config
-from .api_clients import trestle_reverse_phone, geocode_address  # noqa: F401  (upstream parity)
-from .mock_property_api import (
+from experiences.housecall import hc_config as config
+from experiences.housecall.api_clients import trestle_reverse_phone, geocode_address  # noqa: F401  (upstream parity)
+from experiences.housecall.mock_property_api import (
     mock_search_properties,
     mock_get_property,
     summarize_property,
 )
-from .state_store import (
+from experiences.housecall.state_store import (
     load_call_state, save_call_state, delete_call_state,
     cleanup_stale_states, build_ai_summary,
     get_lead_by_phone, create_lead, update_lead,

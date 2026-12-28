@@ -6,7 +6,7 @@ workshop hero title hidden under the fixed bars, and the portal's floating
 Event Log button covering the live-call card.
 
 Playwright is a dev-only dependency (it is not in requirements.txt, so the
-Replit deploy never installs Chromium). Without it the module skips.
+production deploy never installs Chromium). Without it the module skips.
 
     .venv/bin/pip install playwright && .venv/bin/python -m playwright install chromium
 """

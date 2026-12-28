@@ -3,7 +3,7 @@ import logging
 import traceback
 from pathlib import Path
 
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from signalwire import AgentServer
@@ -75,10 +75,15 @@ def create_server(settings: Settings | None = None) -> AgentServer:
     # Must precede AgentServer/agent construction: the SDK reads
     # SWML_BASIC_AUTH_* from os.environ when each agent is built, and would
     # otherwise invent a per-process password that dies with the process.
-    app_secrets.materialize(settings)
+    origin = app_secrets.materialize(settings)
     creds = app_secrets.admin_credentials(settings)
-    if creds:
+    # Only on the boot that generated it: logging the stored password on every
+    # restart would leave it in every log retention window.
+    if creds and origin.get("admin_password") == "generated":
         log.warning("Admin login (auto-provisioned, stored): %s / %s", *creds)
+    elif creds:
+        log.info("Admin login for %s is the stored, auto-provisioned password; "
+                 "set ADMIN_PASSWORD to choose one.", creds[0])
 
     # The house space is what makes the demos zero-friction: every inbound
     # browser call falls back to it, so a visitor never has to bring
@@ -104,13 +109,28 @@ def create_server(settings: Settings | None = None) -> AgentServer:
     server = AgentServer(host=HOST, port=settings.port)
 
     # AgentServer's built-in security middleware stamps X-Frame-Options: DENY
-    # on every response (hardcoded, no config knob, still so in signalwire-sdk 3.7.6),
+    # on every response (hardcoded, no config knob, still so in signalwire-sdk 3.18.2),
     # which makes the gallery shell's same-origin iframes of hosted apps
     # (/apps/bobbys/ etc.) fail with "refused to connect". Registering after
     # theirs makes this middleware outermost, so it rewrites the header last:
     # SAMEORIGIN keeps clickjacking protection but lets our own shell frame us.
     @server.app.middleware("http")
     async def allow_same_origin_framing(request, call_next):
+        # A hosted app an admin switched off on the Fleet page: its document
+        # 404s like an unknown demo. Only the page itself -- its assets keep
+        # serving, so a tab already open does not break mid-call.
+        path = request.url.path
+        if path.startswith("/apps/"):
+            parts = path.split("/")
+            if len(parts) <= 4 and parts[3:] in ([], [""], ["index.html"]):
+                from experiences.demo_toggles import is_off
+                if is_off(parts[2]):
+                    response = HTMLResponse(
+                        "<!doctype html><title>Demo unavailable</title>"
+                        "<p>This demo is switched off right now.</p>",
+                        status_code=404)
+                    response.headers["Cache-Control"] = "no-cache"
+                    return response
         response = await call_next(request)
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         # Hosted app documents carry Last-Modified but no Cache-Control, so

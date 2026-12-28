@@ -333,8 +333,10 @@ def fleet_rows(session):
     """One row per registered experience, with its call volume."""
     from experiences.registry import EXPERIENCES
 
+    from experiences.demo_toggles import disabled_keys
     counts = dict(session.query(Call.experience, func.count(Call.id))
                   .group_by(Call.experience).all())
+    off = disabled_keys()
 
     rows = []
     for entry in EXPERIENCES:
@@ -350,6 +352,7 @@ def fleet_rows(session):
             "hosted_ui": bool(entry.get("hosted_ui")),
             "tool_count": entry.get("tool_count"),
             "call_count": counts.get(key, 0),
+            "enabled": key not in off,
         })
     rows.sort(key=lambda r: (-r["call_count"], r["title"].lower()))
     return rows

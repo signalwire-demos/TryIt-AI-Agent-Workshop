@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from fastapi.testclient import TestClient
 import app as appmod
@@ -242,36 +243,38 @@ def test_utility_customers_omit_pin():
         assert "pin" not in customer
 
 
-def test_no_hosted_app_constructs_the_signalwire_factory_with_new():
-    """`window.SignalWire.SignalWire` is an async factory, not a class.
-
-    Calling it with `new` throws "window.SignalWire.SignalWire is not a
-    constructor" at connect time, which is exactly what the hosted Holy
-    Guacamole app did in production: its `typeof ... !== 'function'` guard
-    passed (an async function IS a function), then `new` on it threw. The
-    only correct call is `await window.SignalWire.SignalWire({...})`.
+def test_no_hosted_app_calls_the_retired_factory():
+    """On @signalwire/js v4 (the rc line) `SignalWire.SignalWire` is a CLASS:
+    `new SW.SignalWire(new SW.StaticCredentialProvider({token}))`. The retired
+    @signalwire/client build exposed an async factory instead, called as
+    `await window.SignalWire.SignalWire({token})`; that call on the v4 class
+    throws "Class constructor cannot be invoked without 'new'". Pin that no
+    port reintroduces it.
     """
     apps = Path(appmod.__file__).parent / "web" / "apps"
     entries = sorted(apps.glob("*/app.js"))
     assert entries, "no hosted app entry scripts found"
     for path in entries:
         src = path.read_text()
-        assert "new window.SignalWire.SignalWire" not in src, (
-            f"{path.parent.name}/app.js calls the SDK factory with `new`; "
-            "it must be `await window.SignalWire.SignalWire({...})`")
+        assert "SignalWire.SignalWire({" not in src, (
+            f"{path.parent.name}/app.js calls the retired factory; "
+            "construct the v4 class with `new` and a StaticCredentialProvider")
 
 
-def test_every_hosted_app_that_dials_awaits_the_factory():
-    """Guards the positive form too: an app that builds a client must await
-    the factory, so a future port cannot reintroduce a bare (unawaited) call
-    whose returned promise is then treated as a client."""
+def test_every_hosted_app_that_dials_constructs_the_client_with_new():
+    """The positive form: an app that dials builds its client with `new` and a
+    StaticCredentialProvider, the only credential shape the shared contract
+    (and /apps/_bridge.js) supports."""
     apps = Path(appmod.__file__).parent / "web" / "apps"
     for path in sorted(apps.glob("*/app.js")):
         src = path.read_text()
-        if "window.SignalWire.SignalWire({" not in src:
+        if ".dial(" not in src:
             continue
-        assert "await window.SignalWire.SignalWire({" in src, (
-            f"{path.parent.name}/app.js builds a client without awaiting the factory")
+        assert re.search(r"new\s+[\w.]*SignalWire\.SignalWire\(", src) or \
+            re.search(r"new\s+SW\.SignalWire\(", src), (
+            f"{path.parent.name}/app.js dials without constructing the v4 client")
+        assert "StaticCredentialProvider" in src, (
+            f"{path.parent.name}/app.js does not use StaticCredentialProvider")
 
 
 def test_guacamole_ships_the_voice_lists_it_fetches():

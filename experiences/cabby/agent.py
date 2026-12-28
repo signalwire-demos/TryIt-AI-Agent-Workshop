@@ -22,6 +22,7 @@ looked up, yet the caller hears "I couldn't find that address" for every real
 address they try. That blames the caller for a key the operator never set and
 leaves them guessing with no way to win, so the agent says what is wrong.
 """
+import api_budget
 import logging
 import os
 
@@ -576,10 +577,10 @@ class CabbyAgent(ShowcaseAgentMixin, AgentBase):
             if not pickup or not destination:
                 return SwaigFunctionResult("I need both a pickup and destination address first.")
 
-            route = self.maps.compute_route(
+            route = (self.maps.compute_route(
                 pickup["lat"], pickup["lng"],
                 destination["lat"], destination["lng"]
-            )
+            ) if api_budget.allow("google_maps") else None)
             if not route:
                 # Phrased about the ROUTE, not the addresses. Both were
                 # already validated to get here, so "verify the addresses"

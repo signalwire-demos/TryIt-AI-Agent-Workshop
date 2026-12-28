@@ -90,6 +90,22 @@
       ]
     },
     {
+      "id": "coffee_shop_happy_path",
+      "target": "coffee_shop",
+      "persona": "Riley, grabbing breakfast on the way to work.",
+      "goal": "Order a large latte and an almond croissant, give a first name, and hear an order number.",
+      "say_this": [
+        "a large latte and an almond croissant",
+        "That's everything.",
+        "The name is Riley."
+      ],
+      "success_criteria": [
+        "The agent adds a large Latte and an Almond Croissant",
+        "The agent states a running or final total",
+        "The agent gives an order number and pickup time"
+      ]
+    },
+    {
       "id": "bobbys_happy_path",
       "target": "bobbys",
       "persona": "Morgan, booking dinner for a small group this week.",
@@ -151,6 +167,22 @@
         "The dealer deals a hand and reads the cards",
         "The dealer handles hit and stand",
         "The dealer announces the outcome of the hand"
+      ]
+    },
+    {
+      "id": "chess_happy_path",
+      "target": "chess",
+      "persona": "Jordan, a casual player who wants a quick game as White.",
+      "goal": "Play the first move by voice, hear Sigmond's reply, then ask what castling is.",
+      "say_this": [
+        "pawn to e4",
+        "knight to f3",
+        "What does castling mean?"
+      ],
+      "success_criteria": [
+        "Sigmond plays the spoken move and announces his reply in plain English",
+        "Sigmond handles a second spoken move",
+        "Sigmond explains castling in plain language"
       ]
     },
     {

@@ -44,7 +44,28 @@ def test_bridge_and_sdk_script_included():
     html = (Path(__file__).resolve().parent.parent
             / "web" / "apps" / "cinebot" / "index.html").read_text()
     assert "/apps/_bridge.js" in html
-    assert "cdn.signalwire.com/@signalwire/client" in html
+    assert "cdn.signalwire.com/@signalwire/client" not in html
+    sdk = ('<script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" '
+           'integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" '
+           'crossorigin="anonymous"></script>')
+    bridge = '<script src="/apps/_bridge.js"></script>'
+    assert html.count("cdn.signalwire.com/@signalwire/") == 1
+    # SDK first, then the bridge that subclasses it.
+    assert sdk in html and html.index(sdk) < html.index(bridge)
+
+
+def test_appjs_uses_rc_client_api():
+    js = (Path(__file__).resolve().parent.parent
+          / "web" / "apps" / "cinebot" / "app.js").read_text()
+    assert "new SW.SignalWire(new SW.StaticCredentialProvider({ token: currentToken }))" in js
+    assert "const SW = window.SignalWire;" in js
+    assert "client.isConnected$" in js
+    assert "client.dial(currentDestination, {" in js           # address first
+    assert "receiveVideo: true" in js and "remoteStream$" in js
+    assert "call.subscribe('user_event')" in js and "call.status$" in js
+    for old in ("SignalWire.SignalWire({", "rootElement:", "roomSession", ".start()",
+                "room.left", "room.joined", "setInputVolume", "sessionStorage"):
+        assert old not in js, old
 
 
 def _connect(client, monkeypatch):

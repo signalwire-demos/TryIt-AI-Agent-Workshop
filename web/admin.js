@@ -93,6 +93,42 @@
     });
   }
 
+  // ---- fleet: switch a demo on or off for visitors ----
+  // Optimistic: the switch moves at once and snaps back if the save fails.
+  var toggleStatus = document.getElementById("adm-toggle-status");
+  Array.prototype.forEach.call(
+    document.querySelectorAll(".adm-demo-toggle"), function (box) {
+      box.addEventListener("change", function () {
+        var key = box.getAttribute("data-key");
+        var want = box.checked;
+        var tile = box.closest(".adm-tile");
+        var label = box.parentNode.querySelector(".adm-switch-label");
+        box.disabled = true;
+        fetch("/admin/fleet/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: key, enabled: want }),
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error("Save failed: " + r.status);
+            return r.json();
+          })
+          .then(function () {
+            if (tile) tile.classList.toggle("is-off", !want);
+            if (label) label.textContent = want ? "On" : "Off";
+            if (toggleStatus) {
+              toggleStatus.textContent = key + (want ? " is on" : " is off") +
+                " for visitors.";
+            }
+          })
+          .catch(function (err) {
+            box.checked = !want;
+            if (toggleStatus) toggleStatus.textContent = key + ": " + err.message;
+          })
+          .then(function () { box.disabled = false; });
+      });
+    });
+
   // ---- validator: run on demand, never on page load ----
   var runBtn = document.getElementById("adm-run-validation");
   if (runBtn) {

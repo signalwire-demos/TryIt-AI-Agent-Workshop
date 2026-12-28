@@ -35,8 +35,8 @@ jobs:
       - name: Run live QA
         env:
           TRYIT_BASE_URL: ${{ secrets.TRYIT_BASE_URL }}
-          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_EMAIL: ${{ secrets.TRYIT_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.TRYIT_ADMIN_PASSWORD }}
           TARGET: ${{ github.event.inputs.target }}
           CROSS: ${{ github.event.inputs.cross_cutting }}
         run: |

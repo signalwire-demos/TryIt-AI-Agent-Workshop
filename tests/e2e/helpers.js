@@ -34,9 +34,7 @@ function hostedApps() {
 function fakeAddress(key) { return `/public/e2e-${key}-agent`; }
 
 function isSdkUrl(u) {
-  return (u.hostname === 'cdn.signalwire.com' && u.pathname.startsWith('/@signalwire/'))
-    // blackjack vendors its own copy of the SDK next to its app.js
-    || (u.origin === BASE_URL && /^\/apps\/[^/]+\/signalwire\.js$/.test(u.pathname));
+  return u.hostname === 'cdn.signalwire.com' && u.pathname.startsWith('/@signalwire/');
 }
 
 /**
@@ -75,6 +73,18 @@ async function sandbox(page) {
             body: JSON.stringify({ greeting: FAKE_GREETINGS[chat[1]], status: 'started' }),
           });
         }
+      }
+      // The pages pin every CDN script with an integrity hash, and this
+      // sandbox swaps the SDK for FAKE_SDK, whose hash cannot match. Strip the
+      // hashes from what the test browser is served (HTML attributes and the
+      // loaders' SDK_SRI literals); production files keep them.
+      const type = route.request().resourceType();
+      if (type === 'document' || type === 'script') {
+        const resp = await route.fetch();
+        const body = (await resp.text())
+          .replace(/\s+integrity="sha384-[A-Za-z0-9+/=]+"/g, '')
+          .replace(/"sha384-[A-Za-z0-9+/=]+"/g, '""');
+        return route.fulfill({ response: resp, body });
       }
       return route.continue();
     }

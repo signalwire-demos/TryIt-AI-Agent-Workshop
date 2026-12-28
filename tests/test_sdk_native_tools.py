@@ -1,4 +1,4 @@
-"""signalwire-sdk 3.5.1 through 3.7.6 still omit get_visual_input from their reserved
+"""signalwire-sdk 3.5.1 through 3.18.2 still omit get_visual_input from their reserved
 tool names, so a step whitelisting it fails validation and the workshop
 finale's video route renders no prompt at all. experiences.common patches the
 SDK's set at import; these pin the patch and the SDK version it exists for.
@@ -11,9 +11,12 @@ from signalwire.core import contexts
 import experiences.common  # noqa: F401  (applies the patch)
 
 
-def test_sdk_is_the_pinned_release():
+def test_sdk_is_at_least_the_floor():
+    """requirements.txt sets a floor, not a pin: deploys (and the nightly SDK
+    drift redeploy) pick up the newest release at or above it."""
     from importlib.metadata import version
-    assert version("signalwire-sdk") == "3.7.6"
+    installed = tuple(int(p) for p in version("signalwire-sdk").split(".")[:3])
+    assert installed >= (3, 18, 2)
 
 
 def test_get_visual_input_is_reserved_alongside_the_sdk_defaults():

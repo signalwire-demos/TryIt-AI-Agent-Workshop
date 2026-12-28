@@ -295,7 +295,7 @@ def test_reprovisioning_keeps_each_step_on_its_existing_number(client, monkeypat
 # ensure_handler() rewrites a resource's URL whenever it differs from what the
 # current process would produce, and the app is served on several origins. So
 # opening the dev workspace and loading a page that mints a token repointed
-# every live demo at a *.worf.replit.dev preview; a cloudflared session did the
+# every live demo at an editor preview; a cloudflared session did the
 # same with a tunnel that died on exit. Nothing failed loudly — the address
 # still resolved, the call still connected, and the platform then fetched SWML
 # from a host that was gone. The caller heard "Connecting you to the drive-thru
@@ -316,7 +316,7 @@ def test_ephemeral_origin_may_not_repoint_an_existing_handler(monkeypatch):
                      ("res-1", "https://u:p@tryit.signalwire.com/agents/guacamole")})
     monkeypatch.setattr(provision, "client_for", lambda creds: c)
     reg = provision.ensure_handler(
-        {}, "guacamole", _Stab("https://abc.worf.replit.dev", False))
+        {}, "guacamole", _Stab("https://abc.trycloudflare.com", False))
     assert c.fabric.swml_webhooks.updated == [], (
         "a preview host stole a live demo handler")
     # It still returns a usable address, so the dev page does not just break.
@@ -343,7 +343,7 @@ def test_ephemeral_origin_may_still_create_a_missing_handler(monkeypatch):
     c = _FakeClient({})
     monkeypatch.setattr(provision, "client_for", lambda creds: c)
     provision.ensure_handler(
-        {}, "guacamole", _Stab("https://abc.worf.replit.dev", False))
+        {}, "guacamole", _Stab("https://abc.trycloudflare.com", False))
     assert len(c.fabric.swml_webhooks.created) == 1
 
 
@@ -356,7 +356,7 @@ def test_refusal_is_logged_without_the_swml_password(monkeypatch, caplog):
     monkeypatch.setattr(provision, "client_for", lambda creds: c)
     with caplog.at_level("WARNING", logger="swx.provision"):
         provision.ensure_handler(
-            {}, "ginos", _Stab("https://abc.worf.replit.dev", False))
+            {}, "ginos", _Stab("https://abc.trycloudflare.com", False))
     assert "refusing to repoint" in caplog.text
     assert "tryit.signalwire.com" in caplog.text
     assert "sup3rsecret" not in caplog.text
@@ -418,8 +418,8 @@ def test_stripping_is_a_no_op_without_a_query():
 #
 #   WORKSHOP_STEP_NUMBERS  one missing quote makes json.loads raise, and the
 #                          whole map becomes {}.
-#   workshop_lines rows    written against the Replit workspace's Postgres,
-#                          which the deployment does not share, so prod reads
+#   workshop_lines rows    written against a development database, which
+#                          the deployment does not share, so prod reads
 #                          an empty table.
 #
 # Both are per-environment descriptions of the space. The space is not.

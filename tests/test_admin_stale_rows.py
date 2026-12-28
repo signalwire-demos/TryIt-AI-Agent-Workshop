@@ -7,7 +7,7 @@ The two panels ABOVE it were not, so a console could simultaneously read
 none of them are live. The header and the table are the first things read, so
 the honest sentence lost.
 
-Closing them was a `sqlite3 showcase.db "UPDATE ..."` in the Replit shell,
+Closing them was a `sqlite3 showcase.db "UPDATE ..."` in a production shell,
 which is not something to do mid-event on the only copy of the database.
 """
 from datetime import timedelta

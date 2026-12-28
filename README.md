@@ -14,20 +14,20 @@ tryit is SignalWire's public demo portal. A visitor opens a link, picks a demo, 
 
 The repo began as "AI Agent Showcase" and still uses that name in places (the page title of `/experiences`, the `/health` payload, test names).
 
-## Keep TryIt-AI-Agent-Workshop private
+## This repo is public
 
-`signalwire-demos/TryIt-AI-Agent-Workshop` must stay **private**. It describes the house SignalWire space, the admin pages, how SWML basic-auth credentials are built into webhook URLs, and the internal QA tooling. None of that belongs in public.
+`signalwire-demos/TryIt-AI-Agent-Workshop` is public. Nothing in it may depend on staying hidden:
 
-- Do not change the visibility to public.
-- After creating the repo, and after any rename, open **Settings > General > Danger Zone** and confirm it says "private".
-- If a demo needs a public example, copy that demo into its own public repo in `signalwire-demos`.
+- No credentials in the repo, ever. Every secret comes from the environment (see [Hosting](#hosting-dokku)). `.env` is gitignored.
+- The agent routes' basic-auth credentials are not secret from visitors. The workshop shows them on each step card, and every handler written into a visitor's connected space carries them. Treat them as a speed bump against scanners, not as access control.
+- No internal tracker references (private issue numbers, ticket ids) in code, comments or commits.
 
 ## Which SignalWire space it runs on
 
 tryit runs on one **house space**: `workshops.signalwire.com`.
 
 - It moved there from `demo.signalwire.com` on 2026-10-13 (commit `5fc4856`, notes in `tests/test_workshop_lines.py`).
-- The app reads the space from `SIGNALWIRE_SPACE_NAME`, `SIGNALWIRE_PROJECT_ID` and `SIGNALWIRE_TOKEN` in Replit Secrets. Those secrets are the source of truth. Confirm the value there: `[CONFIRM: SIGNALWIRE_SPACE_NAME in Replit Secrets = workshops.signalwire.com]`.
+- The app reads the space from `SIGNALWIRE_SPACE_NAME`, `SIGNALWIRE_PROJECT_ID` and `SIGNALWIRE_TOKEN`. In production these come from the repo's `TRYIT_SIGNALWIRE_*` Actions secrets (see [Hosting](#hosting-dokku)).
 - Space owner and admins: `[PLACEHOLDER: who owns the workshops space and who has admin access]`.
 - The workshops space is **shared** with SignalWire workshops. Do not clean up or delete resources in it without checking who else uses them.
 
@@ -44,7 +44,7 @@ A visitor can also **connect their own space** on the site. Their credentials st
 One Python process serves everything.
 
 ```
-browser ──HTTPS──> FastAPI app (uvicorn, Replit Reserved VM)
+browser ──HTTPS──> FastAPI app (uvicorn, one Dokku process)
    │                 ├─ pages: Jinja templates + static web/ files
    │                 ├─ JSON APIs: tokens, chat, space connect, admin
    │                 └─ AI agents: one AgentBase per demo, served at /agents/<key>
@@ -52,7 +52,7 @@ browser ──HTTPS──> FastAPI app (uvicorn, Replit Reserved VM)
    └──WebRTC──> SignalWire (house space) ──────┘
 ```
 
-**Startup.** `.replit` runs `python main.py`. `main.py` loads `.env` and calls `create_server()` in `app.py`. That builds the settings (`config.py`), the database (`db.py`), and the stored secrets (`app_secrets.py`). Then it creates the SDK's `AgentServer`, mounts static files, adds 17 routers from `routes/`, and registers every live agent from `experiences/registry.py`.
+**Startup.** The `Procfile` runs `python main.py`. `main.py` loads `.env` and calls `create_server()` in `app.py`. That builds the settings (`config.py`), the database (`db.py`), and the stored secrets (`app_secrets.py`). Then it creates the SDK's `AgentServer`, mounts static files, adds 17 routers from `routes/`, and registers every live agent from `experiences/registry.py`.
 
 **Backend.**
 
@@ -67,7 +67,7 @@ browser ──HTTPS──> FastAPI app (uvicorn, Replit Reserved VM)
 
 - `templates/` holds Jinja pages: the workshop (`/`), the demo shell (`/experiences`), native demo pages, and admin.
 - `web/` is served at `/static`. `web/apps/<key>/` holds standalone "hosted" demo apps, shown in an iframe at `/apps/<key>/`. `web/apps/_bridge.js` connects each hosted app to the shell.
-- Browser SDK: most pages load `@signalwire/client` from the CDN. The workshop page, `web/call-widget.js` and `web/help-call.js` load `@signalwire/js@4.0.0-rc.2` (pinned and checked by `tests/test_sdk_pinned.py`).
+- Browser SDK: every page and hosted app loads one build, `@signalwire/js` (currently 4.0.0-rc.5), pinned with an integrity hash. The version, hash and date of the last live verification live in `docs/browser_sdk.json`; `tests/test_sdk_pinned.py` fails if any page differs. `/apps/_bridge.js` loads after it in every hosted app. The healthcare address widget (`web/apps/healthcare/address-widget.umd.js`) bundles its own `@signalwire/js` 4.0.0-rc.3, which nothing here tracks.
 - A browser call works like this: the page fetches `/api/token/<key>`, gets a guest token and a Call Fabric address, then dials it over WebRTC.
 
 **State.**
@@ -111,7 +111,7 @@ browser ──HTTPS──> FastAPI app (uvicorn, Replit Reserved VM)
 | `scripts/` | Drift check, SDK canary, live QA, line provisioning, smoke tests, knowledge build. |
 | `tests/` | pytest suite, `e2e/` Playwright suite, `route_manifest.json`. |
 | `docs/` | `upstream_ports.json` (drift watch list) and `staging-workshop.md`. |
-| `.replit` | Replit run and deploy settings. Reserved VM, one process. |
+| `Procfile`, `app.json`, `.python-version` | Dokku process (one), health check and Python version. |
 | `.env.example` | Every environment variable name. No values. |
 
 ## Experiences
@@ -188,7 +188,7 @@ cp .env.example .env        # fill in your own sandbox space, never the house sp
 python main.py              # http://localhost:5000
 ```
 
-Real calls need a public URL, because SignalWire fetches SWML from the app. Tunnel the port and set `SWML_PROXY_URL_BASE` to the tunnel URL before starting. Provisioning is turned off on temporary hosts (replit.dev, ngrok and similar).
+Real calls need a public URL, because SignalWire fetches SWML from the app. Tunnel the port and set `SWML_PROXY_URL_BASE` to the tunnel URL before starting. Provisioning is turned off on temporary hosts (trycloudflare, ngrok and similar).
 
 Tests:
 
@@ -221,29 +221,47 @@ E2E_PYTHON=../../.venv/bin/python npm test   # browser contract + visual tests
 | `RAPIDAPI_KEY` | Santa product photos. Built-in catalog without it | No |
 | `INSURANCE_SECRET`, `INSURANCE_KEY` | Insurance claims chat gateway | No |
 | `TOKEN_*`, `EVENTS_*`, `CHAT_*` | Rate limits and retention | No |
+| `API_BUDGET_<PROVIDER>_PER_HOUR` | Process-wide hourly cap on a paid API: `GOOGLE_MAPS` (300), `TMDB` (3000), `RAPIDAPI` (100), `TRESTLE` (60). Over the cap a demo behaves as if that API were down. Set on the host with `dokku config:set tryit ...`; the deploy leaves it alone | No |
 
 Generated secrets are stored in the `app_secrets` table and reused on restart. The admin login is printed to the log at boot when the password was generated.
 
-## Hosting: Replit
+## Hosting: Dokku
+
+tryit runs on the signalwire-demos Dokku host as the app `tryit`, deployed by `.github/workflows/deploy.yml` on every push to `main` (or by hand from the Actions tab).
 
 | Item | Value |
 |---|---|
-| Replit project URL | `[PLACEHOLDER]` |
-| Owner account | `[PLACEHOLDER]` |
-| Who has edit access | `[PLACEHOLDER]` |
-| Who can deploy (publish) | `[PLACEHOLDER]` |
-| Where secrets are stored | Replit project **Secrets** (deployment secrets). `[PLACEHOLDER: confirm, and list who can read them]` |
-| Database | `[PLACEHOLDER: Replit Postgres or external; where DATABASE_URL points]` |
-| Deployment type | Reserved VM (`deploymentTarget = "vm"` in `.replit`) |
-| Old deploy URL | `signalwire-workshop.replit.app` `[PLACEHOLDER: confirm still in use]` |
+| Dokku app | `tryit` |
+| URLs | `https://tryit.signalwire.io`, and `https://tryit.signalwire.com` once its DNS points at the Dokku host |
+| Database | Dokku Postgres service `tryit-db`, linked to the app (sets `DATABASE_URL`) |
+| Process | `web=1`, from the `Procfile` |
+| Python | `.python-version` |
+| Health check | `/health`, from `app.json`. A release that never answers is not put live |
 
-**How deploys happen.** Code is edited in the Replit workspace or pulled from GitHub into it. "Publish" in Replit builds with `pip install -r requirements.txt` and runs `python main.py`. Each publish adds a "Published your App" commit. `[PLACEHOLDER: confirm the Replit workspace pulls from signalwire-demos after the move, and who presses Publish]`.
+**Secrets.** The deploy passes the app an explicit list, never every org secret. Set these as repo Actions secrets:
+
+| Secret | Becomes | Required |
+|---|---|---|
+| `TRYIT_SIGNALWIRE_SPACE_NAME`, `TRYIT_SIGNALWIRE_PROJECT_ID`, `TRYIT_SIGNALWIRE_TOKEN` | House space credentials | Yes, once `tryit.signalwire.com` points here |
+| `TRYIT_SIGNALWIRE_PHONE_NUMBER` | `SIGNALWIRE_PHONE_NUMBER` | No |
+| `TRYIT_ADMIN_EMAIL`, `TRYIT_ADMIN_PASSWORD` | `/admin` login | Email yes to use `/admin`; password generated if unset |
+| `TRYIT_SWML_BASIC_AUTH_PASSWORD`, `TRYIT_POSTPROMPT_AUTH_PASSWORD`, `TRYIT_SIGNALWIRE_SWAIG_SECRET` | Webhook auth | No, generated and stored if unset |
+| `GOOGLE_MAPS_API_KEY`, `TMDB_API_KEY`, `RAPIDAPI_KEY`, `TRESTLE_API_KEY` (set as `HOUSECALL_TRESTLE_API_KEY`; used only with `HOUSECALL_TRESTLE_ENRICHMENT_ENABLED`) | Demo API keys | See [Environment variables](#environment-variables) |
+| `SIGMOND_SEARCH_URL`, `SIGMOND_SEARCH_USER`, `SIGMOND_SEARCH_PASSWORD` | Knowledge search | No |
+| `INSURANCE_SECRET`, `INSURANCE_KEY` | Claims chat gateway | No |
+
+The house-space names carry a `TRYIT_` prefix because the org's `SIGNALWIRE_*` secrets belong to a different space and must never fill in for them. `SIGNALWIRE_SIGNING_KEY` is deliberately not set: visitors connect their own spaces, and those webhooks are signed with the visitor's key, not the house key.
+
+**House credentials follow the domain.** The app repoints the house space's demo handlers at its own `APP_URL` when visitors load pages. So the deploy hands over house credentials only when `tryit.signalwire.com` resolves to the Dokku host. Before that the app runs on `tryit.signalwire.io` with house demos off, so it cannot take the demos away from the copy serving the canonical domain.
+
+To test house demos before the domain moves, set the repo variable `TRYIT_HOUSE_DEMOS=on` and redeploy. While it is on, this copy and the one on `tryit.signalwire.com` take the house handlers from each other whenever either serves a page, so calls go to whichever served last. Delete the variable and redeploy to turn it off; the next page load on the other copy takes the handlers back.
+
+With no `TRYIT_SIGNALWIRE_*` secrets set, the repo variable `TRYIT_HOUSE_FROM_ORG=on` borrows the org's `SIGNALWIRE_*` credentials instead. That is the shared demo space, not the house space: the demos create their `showcase-*` handlers there and calls bill there, so the two copies do not contend, but the workshop step numbers (which live in the house space) do not appear. A stand-in for testing only.
 
 Rules:
 
-- Run exactly one process. Never switch to Autoscale and never add workers. Sessions, rate limits, connected-space credentials and SSE streams are in memory.
-- The Replit workspace's Postgres is not the deployment's database. Data written from the workspace shell does not reach production.
-- The publish snapshot includes the whole workspace, not only git-tracked files. Keep `.env` backups and other credential files out of the workspace.
+- Run exactly one process. Never scale `web` above 1 and never add workers. Sessions, rate limits, connected-space credentials and SSE streams are in memory.
+- A deploy restarts the process, which ends every visitor session and SSE stream. Avoid deploying during a live workshop.
 
 **How to check what is live.** Static files carry `?v=<timestamp>`, the newest file time under `web/` at boot. Compare files under `/static/` with the repo, or check `/health` (`{"status":"healthy","app":"signalwire-showcase"}`).
 
@@ -254,8 +272,8 @@ Rules:
 | Domain | `tryit.signalwire.com` |
 | DNS managed in | `[PLACEHOLDER]` |
 | Who controls the DNS record | `[PLACEHOLDER]` |
-| Record type and target | `[PLACEHOLDER: e.g. CNAME/A to the Replit deployment]` |
-| TLS | Served by Replit (responses come through Google's front end) |
+| Record type and target | A record to the Dokku host |
+| TLS | Let's Encrypt, issued by the deploy |
 
 ## CI
 
@@ -263,12 +281,13 @@ Workflows in `.github/workflows/`:
 
 | Workflow | When | What it does | Secrets (names) |
 |---|---|---|---|
+| `deploy.yml` | push to `main`, manual | Deploys to Dokku (see [Hosting](#hosting-dokku)) | `DOKKU_HOST`, `DOKKU_SSH_PRIVATE_KEY` (org), the secrets above |
 | `ci.yml` | push, PR | JS and shell syntax checks, pytest in 3 shards | none |
 | `e2e.yml` | push, PR | Playwright contract and visual tests | none |
-| `nightly.yml` | daily 07:23 UTC | Upstream drift check (below) | `SLACK_WEBHOOK_URL` (optional) |
+| `nightly.yml` | daily 07:23 UTC | Upstream drift check (below), and CDN script drift: every pinned browser library vs npm `latest` (`scripts/cdn_drift.py`, report only) | `SLACK_WEBHOOK_URL` (optional) |
 | `sdk-canary.yml` | Mondays | Runs pytest on the newest `signalwire-sdk`. Opens an issue on failure | none |
 | `qa-converse.yml` | Mondays | AI conversation QA | `ANTHROPIC_API_KEY` |
-| `live-qa.yml` | manual | Live calls against the deployment | `TRYIT_BASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+| `live-qa.yml` | manual | Live calls against the deployment | `TRYIT_BASE_URL`, `TRYIT_ADMIN_EMAIL`, `TRYIT_ADMIN_PASSWORD` (the same login the deploy gives the app) |
 
 As of the handoff, no Actions secrets are set on the repo. `qa-converse.yml` and `live-qa.yml` need theirs added before they can work.
 
@@ -313,7 +332,7 @@ A standing decision recorded in the manifest: hosted apps load `@signalwire/clie
 - **Santa: one live call needed before the next publish.** The fix changes santa to receive-only video so no camera prompt appears. Confirm Santa's avatar still renders.
 - **Santa: transcripts are stored.** `routes/webhooks.py` keeps the whole post-prompt payload, including `call_log` (the full transcript), in `calls.raw_payload` with no expiry. Santa talks to children. Decide whether to drop `call_log` for santa, or add a retention limit. The privacy page says transcripts are kept, so update it if this changes. Legal should review `web/apps/santa/privacy.html`.
 - **`@signalwire/client` is loaded without a version.** A new CDN release changes production with no deploy. Consider pinning it.
-- **Mixed browser SDKs.** The workshop and call widget use `@signalwire/js@4.0.0-rc.2`. Everything else uses `@signalwire/client`.
-- **SDK canary.** The weekly canary failed against signalwire-sdk 3.5.0 through 3.15.3. The app pins 3.7.6. Upgrading needs the suite fixed first.
+- **Browser SDK upgrades.** The nightly CDN drift job (`scripts/cdn_drift.py`) opens a pull request when npm has a newer `@signalwire/js`, mermaid or chart.js: new version and hash on every page, and `live_verified` in `docs/browser_sdk.json` reset to null. Merge it after CI, e2e and test calls (one native demo, one hosted app, the workshop widget), and set `live_verified` to that date.
+- **SDK version.** `requirements.txt` sets a floor (`signalwire-sdk>=3.18.2`), not a pin, so every deploy installs the newest release and the org's nightly SDK drift job redeploys the app when a new one ships. The weekly canary still runs the suite against the newest release.
 - **Older copy in the org.** `signalwire-demos/AI-Agent-Showcase` holds an older version of this code (last push 2026-09-25). Deploy from TryIt-AI-Agent-Workshop only.
 - **Stale items in code.** `pytest.ini` filters warnings from the old `signalwire_agents` package. `tests/route_manifest.json` leaves out `healthcare` and `insurance_claims`. Some registry `template` fields for hosted apps point to files that do not exist (unused, because hosted apps redirect first). `swx/provision.py` says numbers are "never purchased", but `purchase_number` exists and the workshop setup can buy numbers.

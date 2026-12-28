@@ -1,0 +1,12 @@
+{
+  "_about": [
+    "The one browser SDK every page loads: tests/test_sdk_pinned.py fails if any page names another version or hash.",
+    "scripts/cdn_drift.py --update rewrites every page and this file together when npm has a newer release, and sets live_verified to null.",
+    "live_verified is the date someone placed real calls on the new build and they worked. A null here is an open item: test calls before merging."
+  ],
+  "package": "@signalwire/js",
+  "version": "4.0.0-rc.5",
+  "url": "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js",
+  "integrity": "sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz",
+  "live_verified": null
+}

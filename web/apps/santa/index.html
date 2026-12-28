@@ -33,8 +33,10 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 
-    <!-- SignalWire JavaScript SDK -->
-    <script src="https://cdn.signalwire.com/@signalwire/client"></script>
+    <!-- SignalWire browser SDK (pinned + SRI; UMD global is window.SignalWire),
+         then the showcase bridge, which subclasses SignalWire.SignalWire. -->
+    <script src="https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js" integrity="sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz" crossorigin="anonymous"></script>
+    <script src="/apps/_bridge.js"></script>
 
     <!-- Structured Data for SEO -->
     <script type="application/ld+json">
@@ -43,7 +45,7 @@
         "@type": "WebApplication",
         "name": "Santa's Workshop",
         "description": "Interactive AI-powered Santa Claus experience with real-time voice conversations and gift searching",
-        "url": "https://santa.signalwire.me/",
+        "url": "https://santa.signalwire.io/",
         "applicationCategory": "Entertainment",
         "operatingSystem": "Web Browser",
         "offers": {
@@ -72,7 +74,6 @@
     <script src="/static/nav-drawer.js"></script>
 </head>
 <body>
-    <script src="/apps/_bridge.js"></script>
     <!-- Animated Snow Background -->
     <div class="snow-container" id="snowContainer"></div>
 

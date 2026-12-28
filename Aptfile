@@ -1,0 +1,5 @@
+# System packages for the Chess demo (installed by heroku-buildpack-apt, see .buildpacks).
+# stockfish: the chess engine the agent plays with (python-chess drives it over UCI).
+# fonts-dejavu-core: the font the server-side move GIFs are drawn with.
+stockfish
+fonts-dejavu-core

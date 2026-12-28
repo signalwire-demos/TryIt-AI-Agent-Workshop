@@ -24,6 +24,7 @@ Every failure degrades to None. A live call must never crash over geocoding.
 The API key is sent in the X-Goog-Api-Key header, never in the URL, and is
 never logged.
 """
+import api_budget
 import logging
 
 import requests
@@ -82,6 +83,8 @@ class PlacesClient:
                 "radius": BIAS_RADIUS_METERS}}
             body["rankPreference"] = "DISTANCE"
 
+        if not api_budget.allow("google_maps"):
+            return None
         try:
             resp = requests.post(
                 SEARCH_TEXT_URL,

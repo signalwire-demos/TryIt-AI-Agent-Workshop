@@ -8,7 +8,7 @@
 WHY this exists: ensure_handler() rewrites a resource's target URL whenever it
 differs from what the CURRENT process would produce, and the app is served on
 several origins. Anyone who opens the dev workspace and loads a page that mints
-a token silently repoints the live demos at an ephemeral *.worf.replit.dev
+a token silently repoints the live demos at an ephemeral editor-preview
 host; a cloudflared session does the same with a tunnel that dies on exit.
 
 The symptom is not an error. The Fabric address still resolves, the call still

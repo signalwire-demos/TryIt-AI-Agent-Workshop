@@ -1,15 +1,28 @@
 // Santa's Gift Workshop - Interactive Frontend
-// Handles SignalWire connection and dynamic gift display
+// Handles SignalWire connection (v4 SDK) and dynamic gift display
+//
+// Ported from signalwire-demos/santa web/app.js at bc40219 (v4 migration
+// cd6b5f9 plus 0ddc09f age gate, 94569ae no-record notice, 2fd97e2 gift-card
+// DTMF, bb1aa27 no camera). tryit adaptations: the token route, AGC-off
+// capture constraints, the pinned CDN SDK + /apps/_bridge.js in index.html,
+// and the privacy page served relative to this app.
 
-// Token and address will be fetched dynamically from /api/token/santa
+// Token and address are fetched per call from /api/token/santa
 let currentToken = null;
 let currentDestination = null;
 
 let client;
-let roomSession;
+let call;
 let isMuted = false;
 
-// Audio settings (default all off)
+// v4: track every RxJS Subscription so teardown can unsubscribe them all
+let subscriptions = [];
+let currentLocalStream = null;
+let remoteVideoEl = null;
+let lastRemoteSig = '';
+let teardownDone = false;
+
+// Audio settings (default all off except echo cancellation)
 let audioSettings = {
     echoCancellation: true,
     noiseSuppression: false,
@@ -27,6 +40,7 @@ let giftState = {
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
     initializeUI();
+    initializeAgeGate();
     initializeSettings();
     createChristmasLights();
     startSnowfall();
@@ -50,19 +64,23 @@ function initializeUI() {
     startBtn.addEventListener('click', requestCallWithConsent);
     endBtn.addEventListener('click', endCall);
     muteBtn.addEventListener('click', toggleMute);
-    initializeAgeGate();
 }
 
-// -- Age / parental-consent gate (ported from upstream 0ddc09f) -------------
+// -- Age / parental-consent gate -------------------------------------------
 //
 // COPPA turns on collecting personal information from a child under 13.
 // This demo collects a child's voice, whatever name they say out loud, and
-// the gift they pick, so the question has to be asked BEFORE the microphone
-// opens, which is the first moment anything is collected.
+// the gift they pick -- so the question has to be asked BEFORE the
+// microphone opens, which is the first moment anything is collected.
 //
-// This is the notice-and-acknowledgement step, not verifiable parental
-// consent. The answer is kept in sessionStorage, not localStorage: consent
-// should come from whoever is at the machine this visit.
+// WHAT THIS IS NOT: an age screen is not verifiable parental consent, and
+// it does not by itself make a child-directed service compliant. It is the
+// notice-and-acknowledgement step. (Upstream's COPPA.md is not ported; see
+// privacy.html for what this copy keeps.)
+//
+// The answer is kept in sessionStorage, not localStorage: consent should be
+// given by whoever is actually at the machine this visit, not inherited
+// from whoever used the browser last month.
 
 const CONSENT_KEY = 'santa.ageConsent';
 
@@ -70,8 +88,9 @@ function hasConsent() {
     try {
         return sessionStorage.getItem(CONSENT_KEY) !== null;
     } catch (e) {
-        // Storage can throw in private mode or a partitioned iframe. Fail
-        // closed: no record of consent means we ask again.
+        // Storage can throw in private mode or a partitioned context. Fail
+        // CLOSED: no record of consent means we ask again, which is the
+        // harmless direction to be wrong in.
         return false;
     }
 }
@@ -80,7 +99,7 @@ function recordConsent(kind) {
     try {
         sessionStorage.setItem(CONSENT_KEY, kind);
     } catch (e) {
-        // Not fatal: the gate reappears next time.
+        // Not fatal: the gate simply reappears next time.
     }
 }
 
@@ -97,7 +116,8 @@ function requestCallWithConsent() {
 
     const gate = document.getElementById('ageGate');
     if (!gate) {
-        // Never fall through to the microphone when the gate is missing.
+        // The gate markup is missing. Do NOT silently fall through to the
+        // microphone -- that is exactly the failure this guards against.
         console.error('Age gate markup not found; refusing to start the call.');
         alert('This demo cannot start right now. Please reload the page.');
         return;
@@ -123,6 +143,8 @@ function initializeAgeGate() {
     if (parent) parent.addEventListener('click', () => proceed('parent-present'));
     if (decline) decline.addEventListener('click', closeAgeGate);
 
+    // Escape closes it. A dialog a child cannot back out of is its own
+    // problem.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeAgeGate();
     });
@@ -177,7 +199,102 @@ function saveSettings() {
     updateSantaMessage('Audio settings updated! Apply on next call.');
 }
 
-// Start call to Santa
+// --- v4 helpers ---------------------------------------------------------
+
+// Track an RxJS subscription for later teardown
+function track(sub) {
+    if (sub) subscriptions.push(sub);
+    return sub;
+}
+
+// Build a stable signature for a stream's track set (kind:id, sorted)
+function streamSignature(stream) {
+    return stream.getTracks().map(t => t.kind + ':' + t.id).sort().join(',');
+}
+
+// Hardened token fetch: tolerate the FastAPI tuple-return array shape and
+// validate the payload so a bad response fails loudly instead of feeding
+// token: undefined into the SDK.
+async function fetchGuestToken() {
+    const resp = await fetch('/api/token/santa');
+    let data = await resp.json();
+    if (Array.isArray(data)) data = data[0] || {};
+    if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (!data.token || !data.address) throw new Error('Token response missing token/address');
+    return data;
+}
+
+// Gate the dial on the client actually connecting. isConnected$ replays
+// synchronously on subscribe (settle via flag, defer unsubscribe) and never
+// errors on bad creds (add a timeout or the UI hangs).
+function waitForConnected(swClient, timeoutMs) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        let sub = null;
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            if (sub) { try { sub.unsubscribe(); } catch (e) {} }
+            reject(new Error('Timed out waiting for SignalWire connection'));
+        }, timeoutMs);
+        sub = swClient.isConnected$.subscribe(connected => {
+            if (connected && !settled) {
+                settled = true;
+                clearTimeout(timer);
+                setTimeout(() => { if (sub) { try { sub.unsubscribe(); } catch (e) {} } }, 0);
+                resolve();
+            }
+        });
+    });
+}
+
+// Render the remote (Santa avatar) stream ourselves. Leave it UNMUTED — it
+// carries the remote audio, and connect is user-gesture-initiated so
+// autoplay-with-sound is allowed. Re-attach whenever the track set changes: the
+// SDK re-emits the same MediaStream as tracks arrive and Chromium may otherwise
+// never render a late video track.
+function attachRemoteStream(stream) {
+    if (!stream) return;
+    const container = document.getElementById('video-container');
+    if (!container) return;
+
+    const placeholder = document.getElementById('video-placeholder');
+    if (placeholder) placeholder.style.display = 'none';
+
+    if (!remoteVideoEl) {
+        remoteVideoEl = document.createElement('video');
+        remoteVideoEl.autoplay = true;
+        remoteVideoEl.playsInline = true;
+        remoteVideoEl.setAttribute('playsinline', '');
+        remoteVideoEl.style.width = '100%';
+        remoteVideoEl.style.height = '100%';
+        remoteVideoEl.style.objectFit = 'cover';
+        container.appendChild(remoteVideoEl);
+    }
+
+    const sig = streamSignature(stream);
+    if (sig !== lastRemoteSig) {
+        lastRemoteSig = sig;
+        remoteVideoEl.srcObject = stream;
+        remoteVideoEl.play().catch(e => console.log('Remote video play blocked:', e.message));
+    }
+}
+
+// UI transition once the call reaches 'connected'
+function onConnected() {
+    const placeholder = document.getElementById('video-placeholder');
+    if (placeholder) placeholder.style.display = 'none';
+
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('endBtn').style.display = 'block';
+    document.getElementById('muteBtn').style.display = 'block';
+
+    updateStatus('connected', '🎄 Talking with Santa!');
+    updateSantaMessage('Ho ho ho! Hello there! What\'s your name?');
+}
+
+// --- Connection (v4) ----------------------------------------------------
+
 async function startCall() {
     // Debounce - disable button immediately to prevent double-clicks
     const startBtn = document.getElementById('startBtn');
@@ -188,157 +305,99 @@ async function startCall() {
     startBtn.disabled = true;
     startBtn.textContent = '🎅 Connecting...';
 
+    // Reset per-connection state
+    teardownDone = false;
+    subscriptions = [];
+    currentLocalStream = null;
+    remoteVideoEl = null;
+    lastRemoteSig = '';
+
     try {
         updateStatus('connecting', '🎅 Getting token...');
 
         // Fetch token and address dynamically from the server
-        const tokenResp = await fetch('/api/token/santa');
-        const tokenData = await tokenResp.json();
-
-        if (tokenData.error) {
-            throw new Error(tokenData.error);
-        }
-
+        const tokenData = await fetchGuestToken();
         currentToken = tokenData.token;
         currentDestination = tokenData.address;
 
         console.log('Got token, destination:', currentDestination);
         updateStatus('connecting', '🎅 Connecting to Santa...');
 
-        // Initialize SignalWire client with dynamic token
-        if (window.SignalWire && typeof window.SignalWire.SignalWire === 'function') {
-            console.log('Initializing SignalWire client...');
-            client = await window.SignalWire.SignalWire({
-                token: currentToken,
-                logLevel: 'debug'
-            });
-        } else {
-            console.error('SignalWire SDK structure:', window.SignalWire);
-            throw new Error('SignalWire.SignalWire function not found');
+        // UMD global is window.SignalWire
+        const SW = window.SignalWire;
+        if (!SW || typeof SW.SignalWire !== 'function') {
+            throw new Error('SignalWire v4 SDK not loaded');
         }
 
-        // Subscribe to user events at client level
-        client.on('user_event', (params) => {
-            console.log('🎅 CLIENT EVENT: user_event', params);
-            handleUserEvent(params);
-        });
+        // v4: constructor auto-connects; class, not factory. A guest SAT works as
+        // a plain bearer via StaticCredentialProvider. Built at click time so
+        // /apps/_bridge.js (which subclasses it) clears the SDK's stale cached
+        // session first and forwards user_event frames to the showcase shell.
+        client = new SW.SignalWire(new SW.StaticCredentialProvider({ token: currentToken }));
 
-        // Get video container for SignalWire to inject video
-        const videoContainer = document.getElementById('video-container');
+        // v4: surface SDK errors/warnings (replaces logLevel: 'debug')
+        track(client.errors$.subscribe(e => console.error('SDK error:', e && e.code, e && e.message)));
+        track(client.warnings$.subscribe(w => console.warn('SDK warning:', w && w.code, w && w.message)));
 
-        // Dial the call with proper parameters (following holyguacamole pattern)
-        roomSession = await client.dial({
-            to: currentDestination,
-            rootElement: videoContainer,  // SignalWire will inject video here
+        await waitForConnected(client, 15000);
+        console.log('Client connected');
+
+        // Santa has no vision, so no camera is needed: video:false + receiveVideo
+        // gives receive-only avatar video and skips the camera permission prompt
+        // (a child's camera feed is data we must not collect).
+        // Audio: an explicit constraints object, not the settings object itself,
+        // so a stale localStorage shape cannot leak junk keys into the capture constraints.
+        // autoGainControl defaults to false, like every showcase dial site.
+        call = await client.dial(currentDestination, {
             audio: {
-                echoCancellation: audioSettings.echoCancellation,
-                noiseSuppression: audioSettings.noiseSuppression,
-                autoGainControl: audioSettings.autoGainControl
+                echoCancellation: audioSettings.echoCancellation !== false,
+                noiseSuppression: audioSettings.noiseSuppression === true,
+                autoGainControl: audioSettings.autoGainControl === true
             },
-            // Receive-only video: Santa's avatar comes in, nothing goes out.
-            // video:false + negotiateVideo:true makes @signalwire/client set
-            // the video transceiver to "recvonly", so the browser never asks
-            // for the camera (upstream bb1aa27 / cd6b5f9: the agent has no
-            // vision, and a child's camera feed is data we must not collect).
             video: false,
-            negotiateVideo: true,
+            receiveAudio: true,
+            receiveVideo: true,
             userVariables: {
                 userName: 'Santa Workshop Guest',
                 interface: 'web-ui',
                 timestamp: new Date().toISOString()
             }
         });
+        console.log('Call created');
 
-        console.log('Room session created:', roomSession);
+        // Remote avatar video + audio
+        track(call.remoteStream$.subscribe(stream => attachRemoteStream(stream)));
+        // Keep a handle on the local stream for the mute fallback
+        track(call.localStream$.subscribe(stream => { currentLocalStream = stream || null; }));
 
-        // Subscribe to room session events
-        roomSession.on('call.joined', async (params) => {
-            console.log('Call joined:', params);
-
-            // Hide the placeholder when connected
-            const placeholder = document.getElementById('video-placeholder');
-            if (placeholder) {
-                placeholder.style.display = 'none';
-            }
-
-            handleRoomJoined(params);
-        });
-
-        roomSession.on('call.updated', async (params) => {
-            console.log('Call updated:', params);
-            handleRoomUpdated(params);
-        });
-
-        roomSession.on('call.ended', async (params) => {
-            console.log('Call ended:', params);
-            handleRoomEnded(params);
-            disconnect();
-        });
-
-        // Handle various disconnect events
-        roomSession.on('destroy', (params) => {
-            console.log('Session destroyed:', params);
-            disconnect();
-        });
-
-        roomSession.on('room.left', (params) => {
-            console.log('Room left:', params);
-            disconnect();
-        });
-
-        // Handle video stream events
-        roomSession.on('stream.started', async (params) => {
-            console.log('Stream started:', params);
-        });
-
-        roomSession.on('media.connected', async (params) => {
-            console.log('Media connected:', params);
-        });
-
-        // Handle user events on room session too
-        roomSession.on('user_event', (params) => {
-            console.log('🎅 ROOM EVENT: user_event', params);
-            console.log('Event params structure:', JSON.stringify(params, null, 2));
+        // Single user_event subscription. handleUserEvent unwraps the SWML
+        // {event:{...}} payload; feed it evt.params.
+        track(call.subscribe('user_event').subscribe(evt => {
+            const params = (evt && evt.params) ? evt.params : evt;
             handleUserEvent(params);
-        });
+        }));
 
-        // START THE CALL - Critical!
-        await roomSession.start();
-        console.log('Call started successfully');
-
-        // Update UI
-        document.getElementById('startBtn').style.display = 'none';
-        document.getElementById('endBtn').style.display = 'block';
-        document.getElementById('muteBtn').style.display = 'block';
-
-        updateStatus('connected', '🎄 Talking with Santa!');
+        // Call lifecycle
+        track(call.status$.subscribe({
+            next: (status) => {
+                console.log('call.status:', status);
+                if (status === 'connected') {
+                    onConnected();
+                } else if (status === 'disconnected' || status === 'failed' || status === 'destroyed') {
+                    disconnect();
+                }
+            },
+            // The SDK completes the subject on destroy, sometimes without a
+            // terminal status — treat completion as a teardown too.
+            complete: () => disconnect()
+        }));
 
     } catch (error) {
         console.error('Failed to connect to Santa:', error);
         updateStatus('error', '❌ Could not reach Santa');
-
-        // Re-enable the start button on error
-        const startBtn = document.getElementById('startBtn');
-        startBtn.disabled = false;
-        startBtn.innerHTML = '<span class="btn-icon">🎤</span><span class="btn-text">Talk to Santa!</span>';
+        updateSantaMessage('Could not reach Santa: ' + error.message);
+        disconnect();
     }
-}
-
-// Handle room joined
-function handleRoomJoined(params) {
-    console.log('Connected to Santa\'s Workshop!', params);
-    updateSantaMessage('Ho ho ho! Hello there! What\'s your name?');
-}
-
-// Handle room updates
-function handleRoomUpdated(params) {
-    console.log('Room updated:', params);
-}
-
-// Handle room ended
-function handleRoomEnded(params) {
-    console.log('Call with Santa ended', params);
-    resetUI();
 }
 
 // End call button handler - properly hangup first
@@ -347,64 +406,50 @@ async function endCall() {
     await hangup();
 }
 
-// Hangup function (following holyguacamole pattern)
+// Hangup
 async function hangup() {
     try {
-        if (roomSession) {
+        if (call) {
             console.log('Hanging up call...');
-            await roomSession.hangup();
-            console.log('Call hung up successfully');
+            await call.hangup();
         }
     } catch (error) {
         console.error('Hangup error:', error);
         // Continue with disconnect even if hangup fails
     }
-
-    // Always disconnect to clean up
     disconnect();
 }
 
-// Disconnect and cleanup (following holyguacamole pattern)
+// Disconnect and clean up (deduped, unsubscribes all RxJS subscriptions)
 function disconnect() {
+    if (teardownDone) return;
+    teardownDone = true;
     console.log('Disconnect called - cleaning up...');
 
-    // Clean up local stream if it exists
-    if (roomSession && roomSession.localStream) {
-        console.log('Stopping local stream tracks');
-        roomSession.localStream.getTracks().forEach(track => {
-            track.stop();
-        });
-    }
+    // Unsubscribe every tracked RxJS subscription
+    subscriptions.forEach(s => { try { s.unsubscribe(); } catch (e) {} });
+    subscriptions = [];
 
-    // Clean up room session
-    roomSession = null;
-
-    // Disconnect the client properly
+    // Disconnect the client
     if (client) {
-        try {
-            console.log('Disconnecting client');
-            client.disconnect();
-        } catch (e) {
-            console.log('Client disconnect error:', e);
-        }
+        try { client.disconnect(); } catch (e) { console.log('Client disconnect error:', e); }
         client = null;
     }
+    call = null;
+    currentLocalStream = null;
+    remoteVideoEl = null;
+    lastRemoteSig = '';
+    isMuted = false;
 
-    // Clean up video container
+    // Clean up video container and restore the placeholder
     const videoContainer = document.getElementById('video-container');
     if (videoContainer) {
-        console.log('Cleaning video container');
-
-        // Stop any video streams in the container
-        const videos = videoContainer.querySelectorAll('video');
-        videos.forEach(video => {
-            if (video.srcObject) {
-                video.srcObject.getTracks().forEach(track => track.stop());
-                video.srcObject = null;
-            }
+        // Detach any video elements (tracks are owned by the call)
+        videoContainer.querySelectorAll('video').forEach(video => {
+            video.srcObject = null;
+            video.remove();
         });
 
-        // Clear and restore placeholder
         videoContainer.innerHTML = '';
         const placeholder = document.createElement('div');
         placeholder.id = 'video-placeholder';
@@ -428,32 +473,29 @@ function disconnect() {
     resetUI();
 }
 
-// Toggle mute - using the holyguacamole method that actually works
-function toggleMute() {
-    if (!roomSession) return;
+// Toggle mute — v4: server-side self.mute()/unmute() with a local-track fallback
+async function toggleMute() {
+    if (!call) return;
 
-    isMuted = !isMuted;
-
-    // Mute/unmute by controlling the audio tracks directly
+    const wantMuted = !isMuted;
+    let ok = false;
     try {
-        if (roomSession.localStream) {
-            // Mute/unmute the audio track
-            const audioTracks = roomSession.localStream.getAudioTracks();
-            audioTracks.forEach(track => {
-                track.enabled = !isMuted;
-            });
-        } else if (roomSession.peer && roomSession.peer.localStream) {
-            // Try alternate method
-            const audioTracks = roomSession.peer.localStream.getAudioTracks();
-            audioTracks.forEach(track => {
-                track.enabled = !isMuted;
-            });
+        if (wantMuted) {
+            await call.self.mute();
         } else {
-            console.warn('Unable to find local stream to mute/unmute');
+            await call.self.unmute();
         }
+        ok = true;
     } catch (e) {
-        console.error('Error toggling mute:', e);
+        console.warn('Server mute failed, using local fallback:', e.message);
     }
+
+    if (!ok) {
+        const tracks = currentLocalStream ? currentLocalStream.getAudioTracks() : [];
+        tracks.forEach(t => { t.enabled = !wantMuted; });
+    }
+
+    isMuted = wantMuted;
 
     // Update button text
     document.getElementById('muteBtn').innerHTML = isMuted ?
@@ -468,7 +510,7 @@ function toggleMute() {
 function handleUserEvent(params) {
     console.log('User event received:', params);
 
-    // Match holyguacamole's event structure handling
+    // SWML user_event wraps its payload under .event
     let eventData = params;
     if (params && params.event) {
         eventData = params.event;
@@ -479,7 +521,7 @@ function handleUserEvent(params) {
         return;
     }
 
-    const eventType = eventData.type;  // Changed from event_type to type
+    const eventType = eventData.type;
 
     // Comprehensive debug logging
     console.log('\n=== FRONTEND EVENT RECEIVED ===');
@@ -648,14 +690,21 @@ function createGiftCard(gift, optionNumber) {
 function selectGift(optionNumber) {
     console.log('Selecting gift option:', optionNumber);
 
-    // Tell Santa what was clicked (ported from upstream 2fd97e2). This used
-    // to be visual feedback only, so a child picked a card and still had to
-    // say "option one" out loud. The AI leg receives DTMF as user input, so
-    // the digit reaches the model like the spoken number and it calls
-    // select_gift itself. Fire-and-forget: if the digit fails, the child can
-    // still say the number.
-    if (roomSession && typeof roomSession.sendDigits === 'function') {
-        Promise.resolve(roomSession.sendDigits(String(optionNumber)))
+    // Tell Santa what was clicked (upstream 2fd97e2).
+    //
+    // This used to be cosmetic: clicking a card highlighted it and told the
+    // agent nothing, so a child picked a gift on screen and still had to say
+    // "option one" out loud.
+    //
+    // DTMF is the channel that exists. The AI leg receives digits as user
+    // input, so sending "1" reaches the model the same way saying "one"
+    // does, and it calls select_gift itself. No backend change needed, and
+    // nothing to keep in sync between the click and the prompt.
+    //
+    // Fire-and-forget on purpose: if the digit fails to send, the child can
+    // still say the number, and an error dialog over Santa helps nobody.
+    if (call && typeof call.sendDigits === 'function') {
+        Promise.resolve(call.sendDigits(String(optionNumber)))
             .then(() => console.log('Sent DTMF for option', optionNumber))
             .catch(e => console.warn('Could not send the selection as DTMF:', e && e.message));
     } else {
@@ -922,9 +971,9 @@ window.toggleEventLog = function() {
     log.style.display = log.style.display === 'none' ? 'block' : 'none';
 };
 
-// Clean up on page unload (following holyguacamole pattern)
+// Clean up on page unload
 window.addEventListener('beforeunload', () => {
-    if (roomSession) {
+    if (call) {
         hangup();
     }
 });

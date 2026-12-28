@@ -62,8 +62,8 @@ def test_latest_call_scoped_to_session(client, client2):
     cookie-derived session_id."""
     client.get("/health")
     client2.get("/health")
-    sid1 = client.cookies.get("sw_session")
-    sid2 = client2.cookies.get("sw_session")
+    sid1 = client.cookies.get("__Host-sw_session")
+    sid2 = client2.cookies.get("__Host-sw_session")
     assert sid1 and sid2 and sid1 != sid2
 
     s = dbmod.SessionLocal()

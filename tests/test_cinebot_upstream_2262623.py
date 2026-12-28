@@ -170,10 +170,9 @@ def test_hold_endpoint_bad_body(client, fake_rest):
 def test_ui_is_len_latest_with_showcase_wiring():
     html = (UI / "index.html").read_text()
     js = (UI / "app.js").read_text()
-    # Keeps the SDK + bridge every hosted demo shares (the bridge's async
-    # factory wrapper cannot be called with `new`, which upstream rc.3 does).
-    assert "cdn.signalwire.com/@signalwire/client" in html
-    assert html.index("/apps/_bridge.js") < html.index("@signalwire/client")
+    # The shared rc.5 SDK, then the bridge that subclasses it.
+    assert "cdn.signalwire.com/@signalwire/client" not in html
+    assert html.index("@signalwire/js@4.0.0-rc.5") < html.index("/apps/_bridge.js")
     assert "marquee" in html.lower() or "marquee" in (UI / "styles.css").read_text().lower()
     assert 'href="/favicon.png"' not in html
     assert "fetch('/api/token/cinebot')" in js and "/get_token')" not in js

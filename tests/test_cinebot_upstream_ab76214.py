@@ -192,8 +192,30 @@ def test_trailer_player_handshake_and_single_refine():
     assert 'allow="autoplay; encrypted-media; fullscreen"' in html
 
 
-def test_build_footer_and_theme_picker_not_ported():
+def test_build_footer_not_ported():
     html = (UI / "index.html").read_text()
     js = (UI / "app.js").read_text()
-    assert "themeSelect" not in html and "/api/version" not in js
-    assert "buildFooter" not in html
+    css = (UI / "styles.css").read_text()
+    for text in (html, js, css):
+        assert "api/version" not in text
+        assert "buildFooter" not in text and "buildCommit" not in text and "build-footer" not in text
+
+
+def test_theme_picker_defaults_to_the_original_look():
+    """8d1e85b ported: Old Hollywood (the base stylesheet, i.e. how this demo
+    always looked) is the default; Streaming is opt-in and remembered."""
+    import re
+    html = (UI / "index.html").read_text()
+    js = (UI / "app.js").read_text()
+    css = (UI / "styles.css").read_text()
+    # Pre-paint script runs before the stylesheet and defaults to hollywood.
+    head = html[:html.index('<link rel="stylesheet" href="styles.css">')]
+    assert "localStorage.getItem('cinebotTheme') || 'hollywood'" in head
+    opts = re.findall(r'<option value="([^"]+)"', html)
+    assert opts[0] == "hollywood" and set(opts) == {"hollywood", "modern"}
+    # Every Streaming rule is scoped, so the default renders as before.
+    assert 'html[data-theme="modern"]' in css
+    assert 'html[data-theme="hollywood"]' not in css
+    assert "localStorage.setItem('cinebotTheme', t)" in js
+    # Nothing is stored until the visitor picks.
+    assert js.count("localStorage.setItem('cinebotTheme'") == 1

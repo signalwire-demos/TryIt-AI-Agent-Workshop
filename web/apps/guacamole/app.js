@@ -34,18 +34,18 @@ async function loadVoices() {
     const voiceSelect = document.getElementById('voiceSelect');
     if (!voiceSelect) return;
 
-    // Vendor voice files -> optgroup labels. Order = dropdown order.
+    // Vendor voice files -> optgroup labels. Order = dropdown order: the eight
+    // engines SignalWire documents first, then the undocumented/experimental ones.
     //
     // Paths are RELATIVE, not root-absolute. This app is served from the
     // /apps/guacamole/ static mount, not from the site root the way the
-    // standalone donor app was, so '/inworld_voices.json' resolved to the
-    // showcase root, 404'd into the SPA's HTML, and failed .json(). All four
-    // vendors fell into the per-file catch below and the dropdown rendered
-    // empty in production.
+    // standalone donor app is, so '/inworld_voices.json' would resolve to the
+    // showcase root and 404.
     //
-    // Only the vendors whose files we actually ship are listed. The donor also
-    // referenced smallest_voices.json / fish_voices.json, which exist in
-    // neither repo, so they were two guaranteed 404s on every page load.
+    // Only the vendors whose files we actually ship are listed: the agent
+    // (experiences/guacamole/agent.py) honours userVariables.voice only for ids
+    // in these same two files, so offering another vendor's voice here would
+    // show one voice and speak elevenlabs.adam.
     const VENDORS = [
         { file: 'inworld_voices.json',    label: 'Inworld' },
         { file: 'elevenlabs_voices.json', label: 'ElevenLabs' },
@@ -57,70 +57,266 @@ async function loadVoices() {
     // Falls back to the first voice in the list if this id ever disappears.
     const DEFAULT_VOICE_ID = 'elevenlabs.adam';
 
+    // Stable per-vendor key for localStorage: 'inworld_voices.json' -> 'inworld'.
+    // Derived from the filename rather than the label so renaming a label in the
+    // UI cannot silently reset everyone's saved filter.
+    const vendorKey = (file) => file.replace(/^\/|_voices\.json$/g, '');
+
+    const filterPanel = document.getElementById('vendorFilter');
+    const filterList = document.getElementById('vendorFilterList');
+
     try {
+        // Fetched once. Filtering re-renders from this cache - refetching the
+        // files on every checkbox click would be wasteful and could flicker.
         const lists = await Promise.all(VENDORS.map(async (v) => {
             try { return await (await fetch(v.file)).json(); }
             catch (e) { return []; }   // missing vendor file just skips that group
         }));
 
-        voiceSelect.innerHTML = '';
-        let total = 0;
-        let firstVoiceId = null;
-        let hasDefaultVoice = false;
-
-        VENDORS.forEach((v, i) => {
-            const voices = lists[i] || [];
-            if (!voices.length) return;
-            const group = document.createElement('optgroup');
-            group.label = v.label;
-            voices.forEach(voice => {
-                const option = document.createElement('option');
-                option.value = voice.voiceId;
-                option.textContent = voice.displayName;
-                option.title = voice.description || '';
-                group.appendChild(option);
-                if (!firstVoiceId) firstVoiceId = voice.voiceId;
-                if (voice.voiceId === DEFAULT_VOICE_ID) hasDefaultVoice = true;
-            });
-            voiceSelect.appendChild(group);
-            total += voices.length;
-        });
+        const available = VENDORS.filter((v, i) => (lists[i] || []).length);
 
         // Every vendor list coming back empty means every fetch failed (missing
         // file, or a 404 body that is not JSON). The per-file catch above
         // swallows those individually, so nothing reached the outer catch and
-        // the visitor was left with a completely empty dropdown and no way to
-        // pick a voice. Fail into the same one-option fallback instead.
-        if (!total) throw new Error('no vendor voice list could be loaded');
+        // the visitor was left with an unusable dropdown. Fail into the same
+        // one-option fallback instead.
+        if (!available.length) throw new Error('no vendor voice list could be loaded');
 
-        // What a visitor with no (or a dead) saved pick ends up on.
-        const fallbackVoiceId = (hasDefaultVoice ? DEFAULT_VOICE_ID : firstVoiceId);
+        // Persist what the user turned OFF, not what they left on. Storing an
+        // allowlist froze whatever happened to be available at first load: a
+        // vendor added later, or one whose fetch failed transiently (a rebuild
+        // mid-page-load), was absent from the stored list and stayed silently
+        // unchecked forever, indistinguishable from a deliberate choice. With a
+        // denylist, anything new or newly-working defaults to on.
+        // enabledVendors is the superseded key; ignored so the reset is one-time.
+        let disabled = Array.isArray(guacamoleSettings.disabledVendors)
+            ? guacamoleSettings.disabledVendors.slice()
+            : [];
 
-        if (!guacamoleSettings.voiceSelection) {
-            guacamoleSettings.voiceSelection = fallbackVoiceId;
+        // Languages use an ALLOWLIST, deliberately the opposite of vendors above.
+        // The default is English-only, so a language we have never seen before must
+        // default to OFF - an allowlist gives that for free. (Vendors want the
+        // reverse: a newly added vendor should appear, hence the denylist there.)
+        const LANG_NAMES = { en: 'English', es: 'Spanish', hi: 'Hindi',
+                             fr: 'French', de: 'German', pt: 'Portuguese',
+                             ja: 'Japanese', ko: 'Korean', zh: 'Chinese',
+                             it: 'Italian', nl: 'Dutch', ru: 'Russian',
+                             multi: 'Multilingual' };
+        // 'multi' is a capability, not a language: voices carrying it adapt to
+        // whatever language the text is in (OpenAI's whole set, Azure's
+        // *MultilingualNeural, and any voice we know speaks more than one).
+        // They also carry their base language, so they still appear under English
+        // by default; this tag exists so you can isolate them.
+        const allLangs = [...new Set(lists.flat()
+            .flatMap((v) => (Array.isArray(v.languages) ? v.languages : [])))]
+            .filter((l) => l !== 'multi').sort();
+        if (lists.flat().some((v) => (v.languages || []).includes('multi'))) {
+            allLangs.push('multi');          // pinned last - it is not a language
         }
+        let langs = Array.isArray(guacamoleSettings.enabledLanguages)
+            ? guacamoleSettings.enabledLanguages.slice()
+            : ['en'];
 
-        if (guacamoleSettings.voiceSelection) {
-            voiceSelect.value = guacamoleSettings.voiceSelection;
-            // A saved voice that no longer exists in any vendor list makes
-            // select.value fall to '' (selectedIndex -1): the dropdown renders
-            // blank, no change event fires to self-correct, and the dead id
-            // would still be sent to the token endpoint. Fall back to a live voice.
-            if (voiceSelect.selectedIndex < 0 && fallbackVoiceId) {
-                console.warn(`Saved voice '${guacamoleSettings.voiceSelection}' is no longer available - falling back to ${fallbackVoiceId}`);
+        const isEnabled = (v) => !disabled.includes(vendorKey(v.file));
+        // A voice survives if ANY of its languages is enabled. Voices with no
+        // languages field are treated as English rather than hidden, so older
+        // vendor files cannot silently disappear.
+        const langOk = (voice) => {
+            const ls = Array.isArray(voice.languages) && voice.languages.length
+                ? voice.languages : ['en'];
+            return ls.some((l) => langs.includes(l));
+        };
+        const enabledKeys = () =>
+            available.map(v => vendorKey(v.file)).filter(k => !disabled.includes(k));
+
+        function renderVoiceOptions() {
+            voiceSelect.innerHTML = '';
+            let total = 0;
+            let firstVoiceId = null;
+            let hasDefaultVoice = false;
+            let hasSaved = false;
+
+            VENDORS.forEach((v, i) => {
+                const voices = lists[i] || [];
+                if (!voices.length || !isEnabled(v)) return;
+                const shown = voices.filter(langOk);
+                if (!shown.length) return;      // vendor has nothing in these languages
+                const group = document.createElement('optgroup');
+                group.label = v.label;
+                shown.forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.voiceId;
+                    option.textContent = voice.displayName;
+                    option.title = voice.description || '';
+                    group.appendChild(option);
+                    if (!firstVoiceId) firstVoiceId = voice.voiceId;
+                    if (voice.voiceId === DEFAULT_VOICE_ID) hasDefaultVoice = true;
+                    if (voice.voiceId === guacamoleSettings.voiceSelection) hasSaved = true;
+                });
+                voiceSelect.appendChild(group);
+                total += shown.length;
+            });
+
+            // Every vendor unchecked: keep the last good voiceSelection so an
+            // in-flight dial still has something valid to send, and say so
+            // in the dropdown rather than rendering an empty control.
+            if (!total) {
+                const ph = document.createElement('option');
+                ph.textContent = 'No vendors selected';
+                ph.disabled = true;
+                voiceSelect.appendChild(ph);
+                voiceSelect.selectedIndex = 0;
+                return 0;
+            }
+
+            // What a visitor with no (or a now-hidden) pick ends up on.
+            const fallbackVoiceId = (hasDefaultVoice ? DEFAULT_VOICE_ID : firstVoiceId);
+
+            if (!guacamoleSettings.voiceSelection || !hasSaved) {
+                // A saved voice that no longer exists - dead id, or its vendor was
+                // just unchecked - makes select.value fall to '' (selectedIndex -1):
+                // the dropdown renders blank, no change event fires to self-correct,
+                // and the dead id would still ride the dial.
+                if (guacamoleSettings.voiceSelection && !hasSaved) {
+                    console.warn(`Voice '${guacamoleSettings.voiceSelection}' is not in the enabled vendors - falling back to ${fallbackVoiceId}`);
+                }
                 guacamoleSettings.voiceSelection = fallbackVoiceId;
-                voiceSelect.value = fallbackVoiceId;
                 localStorage.setItem('guacamoleSettings', JSON.stringify(guacamoleSettings));
             }
+            voiceSelect.value = guacamoleSettings.voiceSelection;
+            return total;
         }
 
+        function persistVendors() {
+            guacamoleSettings.disabledVendors = disabled;
+            guacamoleSettings.enabledLanguages = langs;
+            localStorage.setItem('guacamoleSettings', JSON.stringify(guacamoleSettings));
+        }
+
+        function buildLangPanel() {
+            const el = document.getElementById('langFilterList');
+            if (!el) return;
+            el.innerHTML = '';
+            allLangs.forEach((code) => {
+                // count how many voices this language would contribute, so the
+                // cost of enabling it is visible before clicking
+                const n = lists.flat().filter((v) => {
+                    const ls = Array.isArray(v.languages) && v.languages.length ? v.languages : ['en'];
+                    return ls.includes(code);
+                }).length;
+                const label = document.createElement('label');
+                label.className = 'check';
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = langs.includes(code);
+                const text = document.createElement('span');
+                text.textContent = (LANG_NAMES[code] || code) + ' ';
+                const num = document.createElement('span');
+                num.className = 'vendor-count';
+                num.textContent = `(${n})`;
+                text.appendChild(num);
+                label.append(box, text);
+                el.appendChild(label);
+
+                box.addEventListener('change', () => {
+                    langs = box.checked
+                        ? langs.concat([code]).filter((c, i, a) => a.indexOf(c) === i)
+                        : langs.filter((c) => c !== code);
+                    persistVendors();
+                    renderVoiceOptions();
+                });
+            });
+        }
+
+        function setLangs(all) {
+            // Labelled "English" rather than "None": clearing every language would
+            // empty the dropdown entirely, and English-only is the default state
+            // this control exists to return to.
+            langs = all ? allLangs.slice() : ['en'];   // 'English' resets to en only
+            persistVendors();
+            buildLangPanel();
+            renderVoiceOptions();
+        }
+
+        function buildFilterPanel() {
+            if (!filterList) return;
+            filterList.innerHTML = '';
+            VENDORS.forEach((v, i) => {
+                const count = (lists[i] || []).length;
+                const key = vendorKey(v.file);
+                const label = document.createElement('label');
+                label.className = 'check' + (count ? '' : ' is-empty');
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.dataset.vendor = key;
+                box.checked = count > 0 && !disabled.includes(key);
+                box.disabled = !count;
+                const text = document.createElement('span');
+                // textContent, not innerHTML - vendor labels are ours, but this
+                // stays consistent with the rest of the rendering in this file.
+                text.textContent = v.label;
+                const num = document.createElement('span');
+                num.className = 'vendor-count';
+                num.textContent = count ? `(${count})` : '(unavailable)';
+                text.appendChild(num);
+                label.append(box, text);
+                filterList.appendChild(label);
+
+                box.addEventListener('change', () => {
+                    disabled = box.checked
+                        ? disabled.filter(k => k !== key)
+                        : disabled.concat([key]).filter((k, n, a) => a.indexOf(k) === n);
+                    persistVendors();
+                    renderVoiceOptions();
+                });
+            });
+        }
+
+        function setAll(on) {
+            disabled = on ? [] : available.map(v => vendorKey(v.file));
+            persistVendors();
+            buildFilterPanel();
+            buildLangPanel();
+            renderVoiceOptions();
+        }
+
+        function showPanel() { if (filterPanel) filterPanel.hidden = false; }
+        function hidePanel() { if (filterPanel) filterPanel.hidden = true; }
+
+        buildLangPanel();
+        buildFilterPanel();
+        const total = renderVoiceOptions();
+
+        document.getElementById('langAll')?.addEventListener('click', () => setLangs(true));
+        document.getElementById('langNone')?.addEventListener('click', () => setLangs(false));
+        document.getElementById('vendorAll')?.addEventListener('click', () => setAll(true));
+        document.getElementById('vendorNone')?.addEventListener('click', () => setAll(false));
+
+        // Reveal the filter only while the dropdown is being used. mousedown fires
+        // before the native option list opens; focus covers keyboard users.
+        voiceSelect.addEventListener('mousedown', showPanel);
+        voiceSelect.addEventListener('focus', showPanel);
+        // Clicking a voice closes the dropdown, so the filter should go too.
+        voiceSelect.addEventListener('change', hidePanel);
+
+        document.addEventListener('click', (e) => {
+            if (filterPanel && !filterPanel.hidden
+                && !filterPanel.contains(e.target) && e.target !== voiceSelect) {
+                hidePanel();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') hidePanel();
+        });
+
         voiceSelect.addEventListener('change', (e) => {
+            if (!e.target.value) return;   // ignore the disabled placeholder
             guacamoleSettings.voiceSelection = e.target.value;
             localStorage.setItem('guacamoleSettings', JSON.stringify(guacamoleSettings));
             console.log('Voice saved to localStorage:', guacamoleSettings);
         });
 
-        console.log('Loaded voices:', total);
+        console.log(`Loaded voices: ${total} from ${enabledKeys().length}/${available.length} vendors`);
     } catch (error) {
         console.error('Failed to load voices:', error);
         const option = document.createElement('option');
@@ -697,8 +893,7 @@ function handleUserEventInner(params) {
 // Throws with a useful message on any error shape, including the legacy
 // Flask-style tuple (an array) that some deployed versions return with 200.
 // The chosen voice does not ride on the token: it goes in the dial's
-// userVariables (see dial() below), so it is per-call by construction and a
-// mid-call token refresh cannot change it.
+// userVariables (see dial() below), so it is per-call by construction.
 async function fetchGuestToken() {
     const resp = await fetch('/api/token/guacamole');
     let data = await resp.json();
@@ -736,14 +931,10 @@ async function connect() {
 
         console.log('Selected voice:', guacamoleSettings.voiceSelection);
 
-        // The v4 CDN bundle exposes an async SignalWire() FACTORY on the
-        // SignalWire namespace -- not a class. `new` on it throws
-        // "window.SignalWire.SignalWire is not a constructor", and this
-        // typeof guard does not catch that (an async function IS a function),
-        // so the failure only ever surfaced at connect time.
+        // The v4 CDN bundle exposes the SignalWire class on the SignalWire namespace
         if (!window.SignalWire || typeof window.SignalWire.SignalWire !== 'function') {
             console.error('SignalWire SDK structure:', window.SignalWire);
-            throw new Error('SignalWire.SignalWire factory not found');
+            throw new Error('SignalWire.SignalWire constructor not found');
         }
 
         // Fetch the first token up front so a backend problem fails fast
@@ -753,64 +944,68 @@ async function connect() {
         currentDestination = tokenData.address;
         console.log('Token received, destination:', currentDestination);
 
-        // Plain token, like every other hosted app. The bundle on
-        // cdn.signalwire.com/@signalwire/client reads `options.token`; it has
-        // no credential-provider support, so passing `authenticate` left
-        // options.token undefined. That failed twice at once: decoding the
-        // token header threw into a swallowing catch, so there was no `ch`
-        // and the socket fell back to the SDK's hardcoded
-        // wss://relay.signalwire.com; and `jwt_token: undefined` serialised
-        // away, so `authentication: {}` went on the wire. The server answered
-        // "Authentication service failed with status 401 Unauthorized: {}",
-        // which reads like a bad token and was actually no token at all.
+        // v4 client takes a credential provider. The guest token from
+        // /api/token/guacamole is a bearer credential; construction begins
+        // connecting immediately. Constructed here, at click time, so the
+        // /apps/_bridge.js subclass (stale-session clear + user_event
+        // forwarding to the shell) is already in place.
         console.log('Initializing SignalWire client...');
-        client = await window.SignalWire.SignalWire({
-            token: currentToken,
-            logLevel: 'debug'
-        });
+        const SW = window.SignalWire;
+        client = new SW.SignalWire(new SW.StaticCredentialProvider({ token: currentToken }));
 
-        // Event emitter, not RxJS. This bundle has no errors$/warnings$/
-        // isConnected$/status$/remoteStream$ observables at all -- zero
-        // occurrences of any of them -- so every `.subscribe()` here threw
-        // "Cannot read properties of undefined (reading 'subscribe')" the
-        // moment the 401 above stopped masking it.
-        client.on('user_event', (params) => {
-            console.log('CLIENT EVENT: user_event', params);
-            handleUserEvent(params?.params ?? params);
-        });
-        client.on('signalwire.event', (params) => {
-            if (params?.event_type === 'user_event') {
-                handleUserEvent(params.params || params);
-            }
-        });
+        // Surface SDK errors/warnings (replaces the old logLevel: 'debug')
+        callSubscriptions.push(client.errors$.subscribe((err) => {
+            console.error('SignalWire client error:', err);
+            logEvent(`Client error: ${err?.message || err?.code || 'unknown'}`);
+        }));
+        callSubscriptions.push(client.warnings$.subscribe((warn) => {
+            console.warn('SignalWire client warning:', warn?.code, warn?.message);
+        }));
 
         updateStatus('greeting', 'Connecting to Sigmond...');
 
-        // dial() takes ONE options object: buildOutboundCall reads e.to,
-        // e.audio, e.video, e.negotiateVideo, e.rootElement. Passing the
-        // destination positionally handed it a bare string, so `e.to` was
-        // undefined and every option below was silently dropped.
-        //
-        // rootElement lets the SDK inject the avatar itself, which is how the
-        // other video demos render it. video + negotiateVideo are what
-        // actually negotiate it: a bare address (no ?channel=video) defaults
-        // both to false, and receiveVideo/receiveAudio do not exist in this
-        // bundle.
-        const videoContainer = document.getElementById('video-container');
-        call = await client.dial({
-            to: currentDestination,
-            rootElement: videoContainer,
+        // Wait until the client session is up before dialing.
+        // isConnected$ replays its current value synchronously on subscribe,
+        // so resolve via a flag and defer the unsubscribe. Time out rather
+        // than hang if the connection never comes up.
+        await new Promise((resolve, reject) => {
+            let settled = false;
+            let sub = null;
+            // Unsubscribe on EVERY exit path (success, timeout, error) - the
+            // timeout/error paths used to leak a live subscription on the
+            // orphaned client, keeping the whole client graph alive per retry.
+            const done = (fn, arg) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                setTimeout(() => { try { sub && sub.unsubscribe(); } catch (e) {} }, 0);
+                fn(arg);
+            };
+            const timer = setTimeout(
+                () => done(reject, new Error('Timed out connecting to SignalWire')), 15000);
+            sub = client.isConnected$.subscribe({
+                next: (connected) => { if (connected) done(resolve); },
+                error: (err) => done(reject, err)
+            });
+        });
+
+        console.log('Client connected, dialing', currentDestination);
+
+        // Dial the agent address. Video is receive-only: the avatar comes
+        // from the platform, the customer only sends audio (v4 replacement
+        // for negotiateVideo). dial() connects - there is no start() step.
+        call = await client.dial(currentDestination, {
             audio: {
                 echoCancellation: true,
                 noiseSuppression: false,
                 // Off, like every other showcase dial site: AGC rides the
                 // level mid-sentence and the ASR pipeline reads that
-                // variation as word boundaries. The matching +25% input
-                // volume is applied for us by /apps/_bridge.js.
+                // variation as word boundaries.
                 autoGainControl: false
             },
-            video: true,
-            negotiateVideo: true,
+            video: false,
+            receiveAudio: true,
+            receiveVideo: true,
             userVariables: {
                 userName: 'Holy Guacamole Customer',
                 interface: 'web-ui',
@@ -824,8 +1019,20 @@ async function connect() {
 
         console.log('Call created:', call);
 
-        // Deduplicate teardown: several of the events below can fire for one
-        // hangup, and the SDK emits `destroy` on cleanup regardless.
+        // Render the remote (avatar) stream in our own video element
+        setupRemoteMedia(call);
+
+        // User events from the AI drive the order UI. Payload arrives in
+        // evt.params; handleUserEvent unwraps both emit shapes.
+        callSubscriptions.push(call.subscribe('user_event').subscribe((evt) => {
+            console.log('🌶️ user_event', evt);
+            handleUserEvent(evt?.params ?? evt);
+        }));
+
+        // Call lifecycle - one status$ stream replaces the old event zoo.
+        // Deduplicate teardown: status can emit multiple terminal values and
+        // the SDK completes subjects on destroy (sometimes without a
+        // terminal status first).
         let sawConnected = false;
         let disconnectTriggered = false;
 
@@ -856,37 +1063,22 @@ async function connect() {
             }
         }, 20000);
 
-        // Room-session events, the same set the other hosted apps listen to.
-        call.on('user_event', (params) => {
-            console.log('🌶️ user_event', params);
-            handleUserEvent(params?.params ?? params);
-        });
-
-        const markConnected = () => {
-            if (sawConnected) return;
-            sawConnected = true;
-            onCallConnected();
-        };
-        call.on('room.joined', markConnected);
-        call.on('call.joined', markConnected);
-        call.on('room.left', () => handleDisconnectEvent('room.left'));
-        call.on('call.ended', () => handleDisconnectEvent('call.ended'));
-        call.on('destroy', () => handleDisconnectEvent('destroy'));
-
-        // start() is what actually establishes the call: it retrieves the
-        // local stream and resolves on room.subscribed. dial() alone only
-        // builds the call object, which is why this demo never connected
-        // even once the token reached the SDK. Every other hosted app calls
-        // it; this one did not.
-        await call.start();
-        console.log('Call started');
-
-        // Resolving start() IS the connected signal -- it settles on
-        // room.subscribed. Do not leave the UI stuck on "Connecting..."
-        // waiting for an event name to match: the room.joined/call.joined
-        // listeners above are belt and braces, and whichever arrives first
-        // wins through the sawConnected guard.
-        markConnected();
+        callSubscriptions.push(call.status$.subscribe({
+            next: (status) => {
+                console.log('Call status:', status);
+                if (status === 'connected' && !sawConnected) {
+                    sawConnected = true;
+                    onCallConnected();
+                } else if (status === 'disconnected' || status === 'failed' || status === 'destroyed') {
+                    handleDisconnectEvent(status);
+                }
+            },
+            complete: () => handleDisconnectEvent('complete'),
+            error: (err) => {
+                console.error('Call status error:', err);
+                handleDisconnectEvent('error');
+            }
+        }));
 
     } catch (error) {
         console.error('Connection error:', error);
@@ -924,15 +1116,30 @@ function onCallConnected() {
 // own inside #video-container. v4 has no rootElement - media is rendered by
 // the app. The SDK re-emits the same MediaStream object as tracks arrive,
 // so re-attach whenever the track set changes, not just on a new stream.
-// Intentionally not used any more. The avatar is rendered by the SDK itself
-// through the `rootElement` passed to dial(), which is how every other video
-// demo here does it. The hand-rolled <video> this used to build was driven by
-// `call.remoteStream$`, an observable this bundle does not have: it threw
-// "Cannot read properties of undefined (reading 'subscribe')" as soon as the
-// call got far enough to reach it. Kept as a no-op so any stale caller is
-// harmless rather than a ReferenceError.
-function setupRemoteMedia() {
-    /* SDK renders into #video-container via dial({ rootElement }) */
+function setupRemoteMedia(activeCall) {
+    const videoContainer = document.getElementById('video-container');
+
+    remoteVideo = document.createElement('video');
+    remoteVideo.id = 'remote-video';
+    remoteVideo.autoplay = true;
+    remoteVideo.playsInline = true;
+    remoteVideo.setAttribute('playsinline', '');
+    videoContainer.appendChild(remoteVideo);
+
+    lastTrackSignature = '';
+    callSubscriptions.push(activeCall.remoteStream$.subscribe((stream) => {
+        if (!stream || !remoteVideo) {
+            return;
+        }
+        const signature = stream.getTracks().map((t) => `${t.kind}:${t.id}`).sort().join('|');
+        if (remoteVideo.srcObject === stream && signature === lastTrackSignature) {
+            return;
+        }
+        lastTrackSignature = signature;
+        console.log('Attaching remote stream, tracks:', signature);
+        remoteVideo.srcObject = stream;
+        remoteVideo.play().catch((e) => console.warn('Video play() blocked:', e));
+    }));
 }
 
 // Disconnect and cleanup
@@ -991,7 +1198,7 @@ function disconnect() {
         placeholder.setAttribute('tabindex', '0');
         placeholder.setAttribute('aria-label', 'Start ordering');
         const art = document.createElement('img');
-        art.src = '/placeholder.png';
+        art.src = 'placeholder.png';
         art.alt = '';
         art.className = 'placeholder-fill';
         const hint = document.createElement('p');

@@ -83,6 +83,16 @@ def discovery(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_api_budgets():
+    """api_budget counts are process-wide; one test's calls must not spend
+    another's budget."""
+    import api_budget
+    api_budget.reset()
+    yield
+    api_budget.reset()
+
+
+@pytest.fixture(autouse=True)
 def _sigmond_search_fake(fake_search, monkeypatch):
     """create_server() builds the hybrid v3/v4 agents, whose native_vector_search
     skill health-checks Sigmond's search server at construction. Point it at a

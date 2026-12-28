@@ -199,11 +199,12 @@ def test_end_call_hangs_up(agent):
 
 # --- what was deliberately NOT ported -------------------------------------------
 
-def test_upstream_diagnostics_and_voice_picker_not_ported(agent):
+def test_upstream_diagnostics_not_ported(agent):
     _, ai = _ai(agent)
     p = ai["params"]
     assert "swaig_post_conversation" not in p
     assert not any(k.startswith("ai_model") for k in p)
+    # The voice picker IS ported now, per caller (tests/test_afterhours_voice.py):
+    # with no pick the default is still adam, and the pick never rides the token.
     assert ai["languages"][0]["voice"] == "elevenlabs.adam"
-    js = APP_JS.read_text()
-    assert "voiceSelect" not in js and "/get_token" not in js
+    assert "/get_token" not in APP_JS.read_text()

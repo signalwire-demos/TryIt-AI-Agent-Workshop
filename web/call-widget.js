@@ -25,7 +25,9 @@
   // a bug report came from. rc.2 is the build the remote-video and mute
   // handling was verified against on a live call; moving the pin needs fresh
   // live verification, not just a green suite.
-  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.2";
+  var SDK_URL = "https://cdn.signalwire.com/@signalwire/js@4.0.0-rc.5/dist/browser.umd.js";
+  // Subresource integrity: the browser refuses the file if its bytes change.
+  var SDK_SRI = "sha384-R8RdFKLlJyUIOdefTJ/T6O7+QgBKhRkvB6bHJeYyBl64BZH4IyLkiezGj1Qf2GBz";
   var sdkPromise = null;
 
   // Load SignalWire's Browser SDK (v4 UMD) from their official CDN, exactly
@@ -39,6 +41,8 @@
     sdkPromise = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = SDK_URL;
+      s.integrity = SDK_SRI;
+      s.crossOrigin = "anonymous";
       s.onload = function () {
         if (global.SignalWire && global.SignalWire.SignalWire) resolve(global.SignalWire);
         else reject(new Error("SignalWire SDK loaded but SignalWire.SignalWire is missing"));
@@ -407,10 +411,10 @@
         // avatar on: the SDP shows `m=video sendonly` / answer `recvonly`,
         // with the remote video track muted:true and videoWidth 0 all call.
         receiveVideo: true,
-        // Inert on @signalwire/js (0 occurrences in the rc.2 bundle) -- it is
-        // an @signalwire/client option, which is what the nine hosted apps
-        // load. Kept because those apps share this pattern; it is receiveVideo
-        // above that does the work here. Do not drop one for the other.
+        // Inert on @signalwire/js (0 occurrences in the rc.2 and rc.5
+        // bundles) -- it was an option of the retired @signalwire/client
+        // build. Harmless, and pinned by tests; receiveVideo above is what
+        // does the work. Do not drop receiveVideo for it.
         negotiateVideo: true,
         userVariables: { showcase_session_id: state.opts.sessionId, channel: "video" },
       });
@@ -755,6 +759,14 @@
     var call = state.call;
     var gen = state.gen;
     try {
+      // rc line: the self participant re-applies audio constraints, and the
+      // SDK swaps the sender's track itself if applyConstraints refuses.
+      if (call.self && typeof call.self.setAudioInputDeviceConstraints === "function") {
+        var applied = await call.self.setAudioInputDeviceConstraints({ deviceId: { exact: deviceId } });
+        if (applied === false) throw new Error("audio constraints did not reach the call");
+        reapplyMute(state);
+        return;
+      }
       if (typeof call.updateMicrophone === "function") {
         await call.updateMicrophone({ deviceId: { exact: deviceId } });
         reapplyMute(state);
