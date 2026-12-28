@@ -51,6 +51,32 @@ def test_workshop_postprompt_sid_wins_over_populated_uservariables(client):
     assert row.session_id == "sess-xyz"
 
 
+def test_browser_call_on_shared_handler_records_session_from_uservariables(client):
+    """The house space's shared workshop handler has no ?sid= in its URL; the
+    browser dial carries the session as userVariables.showcase_session_id.
+    /admin's funnel counts distinct Call.session_id and postprompt_final looks
+    calls up by it, so the row must carry the real session, and the SWML must
+    stamp it into global_data for the SWAIG and post-prompt correlation."""
+    agent = client.app.state.workshop_agents["hello"]
+    resp = client.post("/agents/workshop/hello", json={
+        "call": {"call_id": "call-shared-1"},
+        "vars": {"userVariables": {"showcase_session_id": "sess-shared",
+                                   "channel": "audio"}},
+    }, auth=agent.get_basic_auth_credentials())
+    assert resp.status_code == 200
+    assert "sess-shared" in resp.text, "global_data.workshop_session_id missing"
+
+    from models import Call
+    import db
+    s = db.SessionLocal()
+    try:
+        row = s.query(Call).filter_by(call_id="call-shared-1").one()
+    finally:
+        s.close()
+    assert row.session_id == "sess-shared"
+    assert row.experience == "workshop-hello"
+
+
 def test_with_sid_stamped_does_not_mutate_original_request_data():
     """The rendered SWML/global_data downstream is built from the same
     request_data on_swml_request received; _with_sid_stamped must hand
